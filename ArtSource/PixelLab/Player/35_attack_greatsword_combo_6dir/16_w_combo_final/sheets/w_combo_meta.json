@@ -1,0 +1,26 @@
+{
+ "clip": "attack_greatsword_combo_west",
+ "direction": "west",
+ "cell": [
+  104,
+  104
+ ],
+ "pivot": [
+  52,
+  94
+ ],
+ "fps": 16,
+ "frame_ms": 62,
+ "counts": {
+  "1": 8,
+  "2": 8,
+  "3": 10
+ },
+ "hit_frames": {
+  "hit1": 4,
+  "hit2": 3,
+  "hit3": 2
+ },
+ "palette": "02_final/palette.hex 16색",
+ "sun_ornament": "D안: 망토가 어깨에 붙는 위쪽 지점을 프레임마다 이어 추적해 구슬을 고정(오른쪽 1·아래 2), 프레임 간 최대 이동 4px, 몸통 밖에 걸리는 2타 f2~f6은 1~3px 안쪽으로; 위치 orb_positions.json"
+}

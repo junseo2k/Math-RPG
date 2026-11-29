@@ -10,13 +10,27 @@ public static class RoomDecor
     const int BaseOrder = 0;        // 캐릭터(1) 아래
     const int TopOrder = 2;         // 캐릭터 위: 기둥 윗부분·등불은 뒤에 선 캐릭터를 가린다
 
-    public static void Build(RoomLayout layout, Transform room)
+    public static HealingPool[] Build(RoomLayout layout, Transform room, bool includePools)
     {
-        foreach (var (center, size) in layout.Water) Collider("Water", center, size, room);
-        Region(layout.Water, "tile_water_ch1", room);
-        Region(layout.Dry, "tile_dry_ch1", room);
+        if (!includePools)
+        {
+            if (!layout.WalkableWater)
+                foreach (var (center, size) in layout.Water) Collider("Water", center, size, room);
+            Region(layout.Water, "tile_water_ch1", room, layout);
+        }
+        Region(layout.Dry, "tile_dry_ch1", room, layout);
         foreach (var center in layout.Pillars) Pillar(center, room);
         Lamps(layout, room);
+        if (!includePools) return Array.Empty<HealingPool>();
+
+        Region(layout.Pools, "tile_water_ch1", room, layout);
+        var pools = new HealingPool[layout.Pools.Length];
+        for (int i = 0; i < pools.Length; i++)
+        {
+            var (center, size) = layout.Pools[i];
+            pools[i] = Collider("HealingPool", center, size, room).gameObject.AddComponent<HealingPool>();
+        }
+        return pools;
     }
 
     // 경계 그림 번호 = NW<<3 | NE<<2 | SW<<1 | SE (영역 안 꼭짓점 = 1). tile_*_ch1 스트립의 칸 순서
@@ -37,24 +51,34 @@ public static class RoomDecor
         return false;
     }
 
-    static void Region((Vector2 center, Vector2 size)[] rects, string art, Transform room)
+    static void Region((Vector2 center, Vector2 size)[] rects, string art, Transform room, RoomLayout layout)
     {
         if (rects.Length == 0) return;
-        var frames = AssetLibrary.LoadFrames(art);
-        if (frames == null || frames.Length < 16) return;
-
         Vector2 min = rects[0].center, max = min;
         foreach (var (c, s) in rects)
         {
             min = Vector2.Min(min, c - s / 2f);
             max = Vector2.Max(max, c + s / 2f);
         }
-        for (int x = Mathf.FloorToInt(min.x) - 1; x <= Mathf.CeilToInt(max.x); x++)
-        for (int y = Mathf.FloorToInt(min.y) - 1; y <= Mathf.CeilToInt(max.y); y++)
+        Fill(p => Contains(rects, p), min, max, art, room, layout, RegionOrder);
+    }
+
+    // 영역 안(inside) 칸을 경계 그림으로 깐다. 보스 지형 패치(회전 상자)도 같은 그림을 쓴다
+    public static void Fill(Func<Vector2, bool> inside, Vector2 min, Vector2 max, string art, Transform parent,
+        RoomLayout layout, int order)
+    {
+        var frames = AssetLibrary.LoadFrames(art);
+        if (frames == null || frames.Length < 16) return;
+        int left = Mathf.Max(Mathf.FloorToInt(min.x) - 1, Mathf.CeilToInt(-layout.Length / 2f));
+        int right = Mathf.Min(Mathf.CeilToInt(max.x), Mathf.FloorToInt(layout.Length / 2f) - 1);
+        int bottom = Mathf.Max(Mathf.FloorToInt(min.y) - 1, Mathf.CeilToInt(-layout.Height / 2f));
+        int top = Mathf.Min(Mathf.CeilToInt(max.y), Mathf.FloorToInt(layout.Height / 2f) - 1);
+        for (int x = left; x <= right; x++)
+        for (int y = bottom; y <= top; y++)
         {
-            int mask = CornerMask(p => Contains(rects, p), new Vector2(x, y));
+            int mask = CornerMask(inside, new Vector2(x, y));
             if (mask == 0) continue;
-            Place(art, new Vector2(x + 0.5f, y + 0.5f), frames[mask], RegionOrder, room);
+            Place(art, new Vector2(x + 0.5f, y + 0.5f), frames[mask], order, parent);
         }
     }
 
@@ -94,11 +118,13 @@ public static class RoomDecor
         return go;
     }
 
-    static void Collider(string name, Vector2 center, Vector2 size, Transform room)
+    static BoxCollider2D Collider(string name, Vector2 center, Vector2 size, Transform room)
     {
         var go = new GameObject(name);
         go.transform.SetParent(room);
         go.transform.position = center;
-        go.AddComponent<BoxCollider2D>().size = size;
+        var box = go.AddComponent<BoxCollider2D>();
+        box.size = size;
+        return box;
     }
 }

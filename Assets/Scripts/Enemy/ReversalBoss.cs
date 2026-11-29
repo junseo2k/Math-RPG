@@ -13,6 +13,7 @@ public class ReversalBoss : MonoBehaviour, IRewindable
         public float waveLeft, transitionLeft, rewindLeft;
         public Vector2 rewindTarget;
         public (float age, Vector2 pos)[] history;
+        public int waveCue, rewindCue;
     }
 
     // 전투 수치는 CombatBalance (Tools/전투 밸런스 열기)
@@ -47,6 +48,9 @@ public class ReversalBoss : MonoBehaviour, IRewindable
     SpriteRenderer rewindGhost;
     SpriteRenderer transitionSpiral;
     readonly List<(float time, Vector2 pos)> history = new();
+    // 반복되는 운명: 파동 예비 동작·되감기 잔상
+    RepeatCue waveCue;
+    RepeatCue rewindCue;
 
     void Awake()
     {
@@ -116,6 +120,7 @@ public class ReversalBoss : MonoBehaviour, IRewindable
             if (transitioning) return;
             windingUp = true;
             waveLeft = B.waveWindup;
+            waveCue.Start();
             SoundPlayer.Play("sfx_rev_windup");
             if (anim) anim.PlayOnce("slam");
         }
@@ -153,6 +158,7 @@ public class ReversalBoss : MonoBehaviour, IRewindable
             rewindTarget = PositionAgo(B.rewindSeconds);
             rewinding = true;
             rewindLeft = B.rewindWarning;
+            rewindCue.Start();
             SoundPlayer.Play("sfx_rev_rewind_warn");
         }
         else
@@ -169,8 +175,12 @@ public class ReversalBoss : MonoBehaviour, IRewindable
     void UpdateView()
     {
         Color idle = phase2 && !transitioning ? Color.Lerp(baseColor, phase2Color, phase2Blend) : baseColor;
-        body.color = windingUp ? WindupColor : idle;
-        if (rewinding && player)
+        // 반복되는 운명: 다시 겪는 파동 예비 동작·되감기 잔상을 특성 시간만큼 먼저 보여 준다
+        bool earlyWindup = !windingUp && !transitioning && waveCue.ShowEarly(waveLeft);
+        bool earlyGhost = phase2 && !transitioning && !rewinding && rewindCue.ShowEarly(rewindLeft);
+        body.color = windingUp || earlyWindup ? WindupColor : idle;
+        bool showGhost = rewinding || earlyGhost;
+        if (showGhost && player)
         {
             if (!rewindGhost)
             {
@@ -180,10 +190,11 @@ public class ReversalBoss : MonoBehaviour, IRewindable
                 rewindGhost.sortingOrder = 2;
                 rewindGhost.sprite = player.GetComponent<SpriteRenderer>().sprite;
             }
-            rewindGhost.transform.position = rewindTarget;
+            // 앞당긴 잔상은 아직 목표가 정해지지 않아 지금 기준 N초 전 위치를 따라간다
+            rewindGhost.transform.position = rewinding ? rewindTarget : PositionAgo(B.rewindSeconds);
             rewindGhost.transform.localScale = player.transform.localScale;
         }
-        if (rewindGhost) rewindGhost.enabled = rewinding;
+        if (rewindGhost) rewindGhost.enabled = showGhost;
         if (transitioning)
         {
             if (!transitionSpiral) transitionSpiral = GroundWave.CreateSpiral(transform.position, transform);
@@ -208,6 +219,8 @@ public class ReversalBoss : MonoBehaviour, IRewindable
             rewindLeft = rewindLeft,
             rewindTarget = rewindTarget,
             history = recorded,
+            waveCue = waveCue.index,
+            rewindCue = rewindCue.index,
         };
     }
 
@@ -225,6 +238,10 @@ public class ReversalBoss : MonoBehaviour, IRewindable
         rewindTarget = s.rewindTarget;
         history.Clear();
         foreach (var (age, pos) in s.history) history.Add((Time.time - age, pos));
+        waveCue.index = s.waveCue;
+        rewindCue.index = s.rewindCue;
+        // M-23: 아직 예고 전인 위치 되감기는 간격을 다시 뽑는다(같은 공격, 다른 순간)
+        if (phase2 && !transitioning && !rewinding) ScheduleRewind();
         if (rewindGhost)
         {
             Destroy(rewindGhost.gameObject);

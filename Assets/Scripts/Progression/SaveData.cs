@@ -14,11 +14,18 @@ public static class SaveData
         public List<int> growthLevels = new();
     }
 
+#if COMBAT_LAB
+    static string FilePath => Path.Combine(Application.persistentDataPath, "combat_lab_save.json");
+#else
     static string FilePath => Path.Combine(Application.persistentDataPath, "slice_a_save.json");
+#endif
 
     public static PersistentState Load()
     {
         var state = new PersistentState();
+#if COMBAT_VIEWER_CAPTURE
+        if (System.Array.IndexOf(Environment.GetCommandLineArgs(), "-captureCombatViewer") >= 0) return state;
+#endif
         try
         {
             if (!File.Exists(FilePath)) return state;
@@ -39,6 +46,9 @@ public static class SaveData
 
     public static void Save(PersistentState state)
     {
+#if COMBAT_VIEWER_CAPTURE
+        if (System.Array.IndexOf(Environment.GetCommandLineArgs(), "-captureCombatViewer") >= 0) return;
+#endif
         try
         {
             var file = new SaveFile { memoryShards = state.memoryShards, invested = state.invested, growthLevels = new List<int>(state.growthLevels) };

@@ -1,0 +1,2 @@
+segA f1->f5 fdc0cbf5-5a8d-4854-a274-24e4dcc14d8d fc4 1gen
+segC f9->f13(idle) d72258fc-354a-474a-b23b-f76a34e526df fc8 1gen

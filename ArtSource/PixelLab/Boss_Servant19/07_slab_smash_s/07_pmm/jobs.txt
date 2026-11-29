@@ -1,0 +1,7 @@
+pixminimax segA 6e76ad37-f742-47fa-a44c-79374dea3f01 first=06_unified/frames/f01 last=f05 fc4
+pixminimax segB d923a1b6-7bd7-41a8-9944-4e3aa04ea1a0 first=f05 last=f08 fc4
+pixminimax segC fd0aeaef-2376-4d3f-b5db-9edf7475e11a first=f08 last=f12 fc4 (1st try failed: base64 decode error, no job)
+pixminimax segC8 fec01b23-b4ce-486c-b50b-1f540b2ab6de first=f08 last=f12 fc8 (user: regenerate C with 8)
+v3 (arm/leg fix) segA ea8c9507-2ded-498b-942b-b734f4e0b55f fc4
+v3 segB 5f3d189c-cfa0-41c1-84e4-70ea4edef0f2 fc4
+v3 segC8 f42ec712-5301-403c-9979-ea0ea590d820 fc8

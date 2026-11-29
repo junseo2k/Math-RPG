@@ -1,0 +1,26 @@
+{
+ "clip": "attack_greatsword_combo_west",
+ "direction": "west",
+ "cell": [
+  104,
+  104
+ ],
+ "pivot": [
+  52,
+  94
+ ],
+ "fps": 16,
+ "frame_ms": 62,
+ "counts": {
+  "1": 8,
+  "2": 8,
+  "3": 10
+ },
+ "hit_frames": {
+  "hit1": 4,
+  "hit2": 3,
+  "hit3": 2
+ },
+ "palette": "02_final/palette.hex 16색",
+ "sun_emblem": "구슬 21픽셀(5×5, 모서리 제외, 승인 서쪽 idle 구슬) + 8방향 빛줄기(상하좌우 3칸·대각선 2칸, 금→주황→진주황), 모든 프레임 같은 모양(일렁임 없음), 위치는 망토 어깨 연결 지점(orb_positions.json)"
+}

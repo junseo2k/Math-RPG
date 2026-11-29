@@ -39,6 +39,22 @@ public class PlayerController : MonoBehaviour, IRewindable
     public float MoveSpeedMultiplier { get; set; } = 1f;
     // 범위 버프(태양핵)의 이동 속도 증가%. MoveSpeedMultiplier와 따로 둬서 서로 덮어쓰지 않게 한다
     public float ZoneMoveBonus { get; set; }
+    public BranchingBoss BranchingTerrain { get; set; }
+    public RoomLayout NormalTerrain { get; set; }
+
+    float TerrainSpeed(Vector2 position)
+    {
+        if (BranchingTerrain) return BranchingTerrain.MovementMultiplier(position);
+        if (NormalTerrain == null) return 1f;
+
+        var balance = CombatBalance.Instance.branchingBoss;
+        if (RoomDecor.Contains(NormalTerrain.Pools, position)) return balance.waterMoveMultiplier;
+        if (RoomDecor.Contains(NormalTerrain.Dry, position)) return balance.dryMoveMultiplier;
+        return 1f;
+    }
+
+    public int ApplyOutgoingTerrainModifier(int damage) => BranchingTerrain
+        ? Health.Round(damage * BranchingTerrain.OutgoingDamageMultiplier(transform.position)) : damage;
     public float DashCooldownMultiplier { get; set; } = 1f;
     // 0 = 방금 사용, 1 = 사용 가능
     public float DashReadyRatio => dashing ? 0f : Mathf.Clamp01(1f - (dashReadyAt - Time.time) / (B.dashCooldown * DashCooldownMultiplier));
@@ -122,7 +138,7 @@ public class PlayerController : MonoBehaviour, IRewindable
     }
 
     // 그림은 4방향(2026-11-13). 대각선은 좌우 그림을 쓴다
-    static string DirectionOf(Vector2 v)
+    internal static string DirectionOf(Vector2 v)
     {
         if (Mathf.Abs(v.x) >= Mathf.Abs(v.y)) return v.x < 0f ? "w" : "e";
         return v.y < 0f ? "s" : "n";
@@ -150,8 +166,16 @@ public class PlayerController : MonoBehaviour, IRewindable
         lastRunFrame = frame;
     }
 
+    public void StopForShop()
+    {
+        if (dashing) EndDash();
+        stunUntil = 0f;
+        body.linearVelocity = Vector2.zero;
+    }
+
     void Update()
     {
+        bool walkingInShop = flow && flow.State == GameState.Shop && !Health.IsDead && !TimeControl.IsStopped;
         if (dashing)
         {
             float t = Time.time - dashStart;
@@ -167,7 +191,7 @@ public class PlayerController : MonoBehaviour, IRewindable
         }
 
         var kb = Keyboard.current;
-        if (kb == null || !CanAct)
+        if (kb == null || (!CanAct && !walkingInShop))
         {
             body.linearVelocity = Vector2.zero;
             return;
@@ -178,10 +202,11 @@ public class PlayerController : MonoBehaviour, IRewindable
             (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f)).normalized;
         // 이동 방향을 바라봄. 입력이 없으면 마지막 방향 유지
         if (move != Vector2.zero) Aim = move;
-        body.linearVelocity = move * B.moveSpeed * (MoveSpeedMultiplier + ZoneMoveBonus);
+        float terrainSpeed = walkingInShop ? 1f : TerrainSpeed(transform.position);
+        body.linearVelocity = move * B.moveSpeed * (MoveSpeedMultiplier + ZoneMoveBonus) * terrainSpeed;
 
         // 제한은 쿨타임만. 입력 없으면 조준 방향
-        if (kb.spaceKey.wasPressedThisFrame && Time.time >= dashReadyAt)
+        if (!walkingInShop && kb.spaceKey.wasPressedThisFrame && Time.time >= dashReadyAt)
             StartDash(move != Vector2.zero ? move : Aim);
     }
 

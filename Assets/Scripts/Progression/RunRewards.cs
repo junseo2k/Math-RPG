@@ -84,6 +84,29 @@ public class RunRewards : MonoBehaviour
         def.format = format;
     }
 
+#if UNITY_EDITOR || COMBAT_LAB || COMBAT_VIEWER_CAPTURE
+    public Dictionary<string, CombatLabPreset.Setting> GetLabTuning()
+    {
+        var settings = new Dictionary<string, CombatLabPreset.Setting>(StringComparer.Ordinal);
+        foreach (var trait in traits)
+        {
+            if (Array.IndexOf(SolarTraits, trait.id) >= 0) continue;
+            foreach (var entry in CombatLabPreset.Collect("Rewards." + trait.id, trait))
+                if (entry.Key.Contains(".levels[")) settings.Add(entry.Key, entry.Value);
+        }
+        foreach (var relic in relics)
+        {
+            if (relic.id == RelicId.BrokenSundial || relic.id == RelicId.SolarConstellation) continue;
+            foreach (var entry in CombatLabPreset.Collect("Rewards." + relic.id, relic))
+                if (entry.Key.EndsWith(".value", StringComparison.Ordinal)
+                    || (entry.Key.EndsWith(".duration", StringComparison.Ordinal)
+                        && (relic.id == RelicId.HistoryShard || relic.id == RelicId.CrackedPocketWatch || relic.id == RelicId.MoonShard)))
+                    settings.Add(entry.Key, entry.Value);
+        }
+        return settings;
+    }
+#endif
+
     // ---- 특성 ----
     public TraitDef Trait(TraitId id) => traits.Find(t => t.id == id);
     public int Level(TraitId id) => Run.traits.TryGetValue(id, out int lv) ? lv : 0;
@@ -102,8 +125,7 @@ public class RunRewards : MonoBehaviour
         ApplySolarSettings(); // 플레이 중 설정 변경도 카드 문구에 반영
         var pool = new List<TraitDef>();
         foreach (var t in traits)
-            // 현재 1장 보스는 반복되는 운명의 조기 예고 표시를 지원하지 않는다.
-            if (t.id != TraitId.RepeatingFate && Level(t.id) < MaxLevel(t) && (!rewindOnly || t.rewindOnly)) pool.Add(t);
+            if (Level(t.id) < MaxLevel(t) && (!rewindOnly || t.rewindOnly)) pool.Add(t);
         Shuffle(pool);
 
         var offers = new List<RewardOffer>();

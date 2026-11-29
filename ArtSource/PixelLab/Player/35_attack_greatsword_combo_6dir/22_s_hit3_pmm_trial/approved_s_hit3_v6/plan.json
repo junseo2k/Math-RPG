@@ -1,0 +1,110 @@
+[
+ {
+  "frame": "f1",
+  "source": "local",
+  "stride(front_down,back_up,side)": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "frame": "f2",
+  "source": "local",
+  "stride(front_down,back_up,side)": [
+   1,
+   1,
+   0
+  ]
+ },
+ {
+  "frame": "f3",
+  "source": "local",
+  "stride(front_down,back_up,side)": [
+   3,
+   2,
+   1
+  ]
+ },
+ {
+  "frame": "f4",
+  "source": "local",
+  "stride(front_down,back_up,side)": [
+   4,
+   3,
+   1
+  ]
+ },
+ {
+  "frame": "f5",
+  "source": "local",
+  "stride(front_down,back_up,side)": [
+   4,
+   3,
+   1
+  ]
+ },
+ {
+  "frame": "f6",
+  "source": "local",
+  "stride(front_down,back_up,side)": [
+   4,
+   3,
+   1
+  ]
+ },
+ {
+  "frame": "f7",
+  "source": "local",
+  "stride(front_down,back_up,side)": [
+   4,
+   3,
+   1
+  ]
+ },
+ {
+  "frame": "f8",
+  "source": "local",
+  "stride(front_down,back_up,side)": [
+   3,
+   2,
+   1
+  ]
+ },
+ {
+  "frame": "f9",
+  "source": "seg/C_5.png + sun",
+  "stride(front_down,back_up,side)": [
+   2,
+   2,
+   1
+  ]
+ },
+ {
+  "frame": "f10",
+  "source": "seg/C_6.png + sun",
+  "stride(front_down,back_up,side)": [
+   1,
+   1,
+   0
+  ]
+ },
+ {
+  "frame": "f11",
+  "source": "seg/C_7.png + sun",
+  "stride(front_down,back_up,side)": [
+   0,
+   1,
+   0
+  ]
+ },
+ {
+  "frame": "f12",
+  "source": "keypose_v2/idle_s_104.png + sun",
+  "stride(front_down,back_up,side)": [
+   0,
+   0,
+   0
+  ]
+ }
+]

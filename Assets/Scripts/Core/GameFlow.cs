@@ -3,7 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum GameState { AbilitySelect, Playing, Dead, Cleared, RewardSelect, Shop, Growth }
+public enum GameState { AbilitySelect, Playing, Dead, Cleared, RewardSelect, Shop, Growth, PowerSelect }
+public enum StartingPower { Rewind, Stop, Accelerate }
 
 // 한 판 흐름: 스테이지 → 클리어 보상 선택 → 다음 스테이지 / 보스 → 보상 → 결과 → 영구 성장 → 다음 순환
 // 사망 → 영구 성장 → 다음 순환 18:00. 규칙: Docs/SliceA/VerticalSliceA.md 4·10장
@@ -41,6 +42,7 @@ public class GameFlow : MonoBehaviour
 
     int NightLength => (nightEndHour - startHour + 24) % 24;
     int deathFrame = -1;
+    int stockedShopStage = -1;
 
     public event Action<GameState> StateChanged;
     public event Action<int> StageChanged;
@@ -59,15 +61,38 @@ public class GameFlow : MonoBehaviour
 
     void Start() => BeginRun();
 
-    // 시험판 A: 권능은 역행 고정이라 시작 능력 선택 없이 바로 1스테이지
     // 새 RunState = 특성·유물·G 초기화. 기억 조각·영구 성장은 Persistent에 유지
-    void BeginRun(int stage = 1)
+    void BeginRun(int debugStage = 0)
     {
         Run = new RunState();
+        stockedShopStage = -1;
         RunReset?.Invoke();
         Rewards.NotifyChanged();
+        if (debugStage > 0)
+        {
+            Run.startingPower = StartingPower.Rewind;
+            StartCombatStage(debugStage);
+            return;
+        }
+
+        // 시작 방: 바로 권능 선택 (대사 단계는 2026-11-29 삭제)
+        EnterStage(0);
+        SetState(GameState.PowerSelect);
+    }
+
+    void StartCombatStage(int stage)
+    {
         EnterStage(stage);
         SetState(GameState.Playing);
+    }
+
+    public void ChooseStartingPower(StartingPower power)
+    {
+        if (State != GameState.PowerSelect || TimeControl.IsStopped || power != StartingPower.Rewind) return;
+        Run.startingPower = power;
+        Run.rewardMessage = "시작 특성";
+        Run.pendingSelections = 1;
+        OfferTraits(false);
     }
 
     // 디버그: 새 판으로 지정 스테이지부터 시작. 사망·보상·상점 화면 중에도 동작
@@ -82,8 +107,7 @@ public class GameFlow : MonoBehaviour
         if (State != GameState.AbilitySelect || index < 0 || index >= Run.choices.Count) return;
         Run.selectedAbility = Run.choices[index];
         AbilitySelected?.Invoke(Run.selectedAbility);
-        EnterStage(1);
-        SetState(GameState.Playing);
+        StartCombatStage(1);
     }
 
     // 일반 방: 출구 진입 시, 보스 방: 보스 처치 시 호출
@@ -112,8 +136,10 @@ public class GameFlow : MonoBehaviour
                 Run.rewardMessage += $"  유물 [{relic.displayName}] 획득";
             }
             else Run.pendingSelections++;
+            OfferTraits(true);
+            return;
         }
-        OfferTraits(boss);
+        OfferTraits(false);
     }
 
     // 보스 보상 첫 선택은 역행 전용, 그 외는 통합 풀
@@ -145,15 +171,18 @@ public class GameFlow : MonoBehaviour
             SetState(GameState.Cleared);
             return;
         }
-        EnterStage(Stage + 1);
-        SetState(GameState.Playing);
+        StartCombatStage(Stage + 1);
     }
 
     // 숨겨진 시간의 통로: 시간이 정지된 공간 (스테이지 진행 정지)
     public void EnterShop()
     {
         if (State != GameState.Playing) return;
-        Rewards.StockShop();
+        if (stockedShopStage != Stage)
+        {
+            Rewards.StockShop();
+            stockedShopStage = Stage;
+        }
         SetState(GameState.Shop);
     }
 
@@ -167,6 +196,7 @@ public class GameFlow : MonoBehaviour
         if (State != GameState.Playing) return;
         deathFrame = Time.frameCount;
         Persistent.deathCount++;
+        Persistent.lastDeathBoss = IsBossStage ? BossIndex + 1 : 0;
         SetState(GameState.Dead);
         StartCoroutine(OpenGrowthAfterDeath());
     }
@@ -179,6 +209,7 @@ public class GameFlow : MonoBehaviour
         if (!DiedThisFrame) return;
         StopAllCoroutines();
         Persistent.deathCount--;
+        Persistent.lastDeathBoss = -1;
         SetState(GameState.Playing);
     }
 

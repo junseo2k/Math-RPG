@@ -1,0 +1,4 @@
+inputs uploaded via get_upload_url (base64 1st try truncated, no job)
+seg1 f2->f4 0f25190a-acdc-4843-b9e3-8f6fb51c78e2 fc4
+seg2 f4->f7 c2017219-e14c-4a38-9fc6-9a8fbeeac8fb fc4
+seg3 f9->f12 bb22491f-c6a5-4574-a753-5e5979ea9917 fc4

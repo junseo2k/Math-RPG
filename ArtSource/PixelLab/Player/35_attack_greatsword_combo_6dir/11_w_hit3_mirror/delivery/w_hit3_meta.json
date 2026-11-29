@@ -1,0 +1,25 @@
+{
+ "clip": "attack_greatsword_combo_hit3",
+ "direction": "west",
+ "cell": [
+  104,
+  104
+ ],
+ "pivot": [
+  52,
+  94
+ ],
+ "fps": 16,
+ "frame_ms": 62,
+ "frames": 10,
+ "gap": 4,
+ "hit_frame": 2,
+ "starts_from": "hit2 #8 (= #1, 같은 자세)",
+ "ends": "f9 = idle 자세, f10 = f9 거의 같음",
+ "palette": "02_final/palette.hex 16색",
+ "source": "동쪽 연격 GIF #15~#24(3타 f1~f10) 좌우 반전, 배경 투명, 피벗 (+5,+1); 태양 장식은 f1만 원본, f2~f10은 idle 서쪽 구슬을 머리 기준(+3.3,+11.3)으로 합성",
+ "effects_baked": [
+  2,
+  3
+ ]
+}

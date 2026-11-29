@@ -44,7 +44,7 @@ public class ComboTests
         }
     }
 
-    // 공격하며 움직여도 공격 그림이 다른 방향(그림 없으면 대기)으로 바뀌지 않고, 다음 재생부터 새 방향
+    // 공격 도중에는 기존 방향의 텍스처를 유지하고, 다음 재생에서 새 방향의 텍스처를 사용한다.
     [Test]
     public void DirectionChangeWaitsUntilOneShotEnds()
     {
@@ -53,12 +53,17 @@ public class ComboTests
         {
             var anim = go.AddComponent<SpriteAnimator>();
             anim.BaseName = "chr_player";
+            var loadedFrames = typeof(SpriteAnimator).GetField("frames",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Texture2D LoadedTexture() => ((Sprite[])loadedFrames.GetValue(anim))[0].texture;
             anim.SetDirection("e");
             anim.PlayOnce("attack1");
             anim.SetDirection("w");
-            Assert.IsTrue(anim.Has("attack1"), "재생 중엔 동쪽 유지 → 동쪽 공격 그림 있음");
+
+            Assert.AreSame(AssetLibrary.LoadTexture("chr_player_attack1_e"), LoadedTexture());
             anim.PlayOnce("attack2");
-            Assert.IsFalse(anim.Has("attack1"), "다음 재생은 서쪽(공격 그림 없음)");
+
+            Assert.AreSame(AssetLibrary.LoadTexture("chr_player_attack2_w"), LoadedTexture());
         }
         finally { Object.DestroyImmediate(go); }
     }

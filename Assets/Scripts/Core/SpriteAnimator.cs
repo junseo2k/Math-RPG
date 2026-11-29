@@ -46,15 +46,33 @@ public class SpriteAnimator : MonoBehaviour
     // 1회 재생 후 반복 상태로 복귀
     public void PlayOnce(string next) => Begin(next, Mode.Once);
 
+    public void PlayOnce(string next, string dir)
+    {
+        pendingDirection = dir;
+        Begin(next, Mode.Once);
+    }
+
+    public void RetargetOnce(string next, string dir)
+    {
+        if (mode != Mode.Once || (state == next && direction == dir)) return;
+        state = next;
+        direction = dir;
+        pendingDirection = null;
+        LoadFrames();
+        Update();
+    }
+
     // 1회 재생 후 마지막 프레임 유지(사망 등). Release로 해제
     public void PlayHold(string next) => Begin(next, Mode.Hold);
 
     public void Release() => Begin(loopState, Mode.Loop);
 
     // 지금 방향에 그 상태의 그림이 있는지(없으면 LoadFrames는 idle로 대신하므로 미리 확인)
-    public bool Has(string stateName) =>
-        !string.IsNullOrEmpty(BaseName) && direction != null &&
-        AssetLibrary.LoadFrames($"{BaseName}_{stateName}_{direction}", Mathf.Abs(transform.lossyScale.x)) != null;
+    public bool Has(string stateName) => Has(stateName, direction);
+
+    public bool Has(string stateName, string dir) =>
+        !string.IsNullOrEmpty(BaseName) && dir != null &&
+        AssetLibrary.LoadFrames($"{BaseName}_{stateName}_{dir}", Mathf.Abs(transform.lossyScale.x)) != null;
 
     // 히트스톱: 지금 프레임에서 seconds 동안 멈췄다가 같은 프레임부터 이어서 재생
     float frozenUntil;

@@ -1,0 +1,28 @@
+{
+ "clip": "attack_greatsword_combo_hit1",
+ "direction": "west",
+ "cell": [
+  104,
+  104
+ ],
+ "pivot": [
+  52,
+  94
+ ],
+ "fps": 16,
+ "frame_ms": 62,
+ "frames": 8,
+ "gap": 4,
+ "hit_frame": 4,
+ "link_frames": [
+  7,
+  8
+ ],
+ "link_to": "hit2_f1 (= #8)",
+ "palette": "02_final/palette.hex 16색",
+ "source": "동쪽 1타 8장(combo_chain_east_16fps_x4.gif #1~#8) 좌우 반전, 배경 투명 처리, 피벗 (+5,+1) 정렬; #1~#3에 idle 서쪽 태양 장식 구슬 합성",
+ "effects_baked": [
+  4,
+  5
+ ]
+}

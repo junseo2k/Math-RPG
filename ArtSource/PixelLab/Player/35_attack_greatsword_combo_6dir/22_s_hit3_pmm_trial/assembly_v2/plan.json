@@ -1,0 +1,62 @@
+[
+ {
+  "frame": "f1",
+  "source": "high (approved)",
+  "file": "keypose_v2/approved_s_01_v2.png"
+ },
+ {
+  "frame": "f2",
+  "source": "TEMP: trial2 f3 local fix (seg A unusable)",
+  "file": "trial2_f3/f3_fixed.png"
+ },
+ {
+  "frame": "f3",
+  "source": "hit v2 (approved)",
+  "file": "keypose_v2/approved_s_hit_v2.png"
+ },
+ {
+  "frame": "f4",
+  "source": "seg B3",
+  "file": "seg/B_3.png"
+ },
+ {
+  "frame": "f5",
+  "source": "low finish (approved)",
+  "file": "keypose_v2/approved_s_03_v2.png"
+ },
+ {
+  "frame": "f6",
+  "source": "local low hold (build_low_hold.py)",
+  "file": "assembly_v2/frames/frame_06.png"
+ },
+ {
+  "frame": "f7",
+  "source": "local low hold (build_low_hold.py)",
+  "file": "assembly_v2/frames/frame_07.png"
+ },
+ {
+  "frame": "f8",
+  "source": "local low hold (build_low_hold.py)",
+  "file": "assembly_v2/frames/frame_08.png"
+ },
+ {
+  "frame": "f9",
+  "source": "seg C5",
+  "file": "seg/C_5.png"
+ },
+ {
+  "frame": "f10",
+  "source": "seg C6",
+  "file": "seg/C_6.png"
+ },
+ {
+  "frame": "f11",
+  "source": "seg C7",
+  "file": "seg/C_7.png"
+ },
+ {
+  "frame": "f12",
+  "source": "idle (approved)",
+  "file": "keypose_v2/idle_s_104.png"
+ }
+]

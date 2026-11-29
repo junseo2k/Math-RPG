@@ -93,6 +93,8 @@ public class SunCoreCaster : MonoBehaviour
                 core.PlayerInside = core.Contains(transform.position);
                 cores.Add(core);
                 SoundPlayer.Play("sfx_sun_core");
+                CombatLabTrace.Record($"태양핵 소환: 반경 {core.Radius:0.00} · 지속 {Lifetime:0.00}초 · 유랑 {Wandering} · 확장 {WideExpansion} · 잔존 {LingeringSun}");
+                if (Constellation && Wandering) CombatLabTrace.Record("태양의 성좌: 유랑하는 태양과 동시 장착으로 비활성");
             }
             else failShownUntil = Time.time + 1f;
         }
@@ -115,6 +117,8 @@ public class SunCoreCaster : MonoBehaviour
         if (inCore) SetZone(MoveBonus, AttackBonus, Reduction);
         else if (inAfterglow) SetZone(0f, AttackBonus * eff, Reduction * eff);
         else SetZone(0f, 0f, 0f);
+        if (InZone != inCore)
+            CombatLabTrace.Record(inCore ? $"태양핵 진입: 이동 {MoveBonus:P0} (태양풍 {SolarWind}), 공격 {AttackBonus:P0}, 피해 감소 {Reduction:P0}" : "태양핵 이탈");
         InZone = inCore;
     }
 
@@ -127,6 +131,7 @@ public class SunCoreCaster : MonoBehaviour
         core.ConstellationCount++;
         lastConstellationAt = Time.time;
         SunriseChargeRequested?.Invoke(c.chargeAmount);
+        CombatLabTrace.Record($"태양의 성좌: 일출 게이지 {c.chargeAmount:P0} 충전 요청 ({core.ConstellationCount}/{c.maxPerCore})");
     }
 
     // 플레이어 위치에 설치, 지형 안이면 null (2026-10-31 사용자: 조준 앞 → 주인공 주위)
@@ -161,11 +166,17 @@ public class SunCoreCaster : MonoBehaviour
         if (DelayedRelease)
             foreach (var hit in Physics2D.OverlapCircleAll(at, core.Radius))
                 if (hit.TryGetComponent(out IFreezable target))
+                {
                     target.Slow(S.delayedRelease.slowRatio, S.delayedRelease.duration);
+                    CombatLabTrace.Record($"지연 방출: {hit.name} 감속 {S.delayedRelease.slowRatio:P0} · {S.delayedRelease.duration:0.00}초");
+                }
 
         // 부서진 해시계: 소멸 위치에 고정된 잔광 (동반형이어도 따라오지 않음)
         if (Sundial)
+        {
             afterglows.Add(SunCore.Spawn(at, core.Radius, S.brokenSundial.duration, afterglow: true));
+            CombatLabTrace.Record($"부서진 해시계: 잔광 {S.brokenSundial.duration:0.00}초 생성");
+        }
     }
 
     void ClearCores()

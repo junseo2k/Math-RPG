@@ -57,6 +57,7 @@ public class GameUI : MonoBehaviour
         AddCanvas(gameObject, 10);
         AddScreen<HUD>("HUD");
         AddScreen<AbilitySelectUI>("AbilitySelect");
+        AddScreen<StartingPowerUI>("StartingPower");
         AddScreen<ResultUI>("Result");
         AddScreen<RebirthOverlay>("Rebirth"); // 맨 위에 그림
     }

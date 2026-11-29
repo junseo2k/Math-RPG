@@ -24,10 +24,25 @@ MonoBehaviour:
     knockbackDistance: 1
   sword:
     damage: 10
-    interval: 0.4
     range: {x: 1.5, y: 1}
     critChance: 0.05
     critMultiplier: 1.5
+    combo:
+    - hitDelay: 0.1875
+      interval: 0.3125
+      damageMultiplier: 1
+      hitStop: 0.05
+    - hitDelay: 0.125
+      interval: 0.3125
+      damageMultiplier: 1
+      hitStop: 0.05
+    - hitDelay: 0.0625
+      interval: 0.5625
+      damageMultiplier: 1.5
+      hitStop: 0.09
+    comboWindow: 0.35
+    inputBuffer: 0.15
+    comboFps: 16
   sentinel:
     maxHp: 40
     slashDamage: 8
@@ -38,6 +53,64 @@ MonoBehaviour:
     windup: 0.5
     recover: 1
     hitStun: 0.2
+  branchingBoss:
+    maxHp: 300
+    walkSpeed: 1
+    keepDistance: 2.5
+    strikeInterval: 3
+    strikeWindup: 1.2
+    strikeReveal: 0.4
+    strikeDamage: 25
+    strikeRadius: 5
+    strikeAngle: 60
+    strikeSeparation: 50
+    shotInterval: 2.5
+    shotSpeed: 7
+    shotDamage: 12
+    shotSize: 0.5
+    shotMaxDistance: 18
+    cloneHpRatio: 0.5
+    cloneInterval: 12
+    cloneFirstDelay: 2
+    cloneDuration: 4
+    cloneOffset: 4
+    slamWindup: 1
+    slamReveal: 0.4
+    slamRadius: 2
+    slamDamage: 20
+    mergeWarning: 0.8
+    mergeRadius: 3
+    mergeDamage: 20
+    terrainHpSteps:
+    - 0.75
+    - 0.5
+    - 0.25
+    waterShare:
+    - 0.25
+    - 0.3
+    - 0.3
+    - 0.35
+    dryShare:
+    - 0.25
+    - 0.25
+    - 0.3
+    - 0.35
+    expandWarning: 1.5
+    waterSpeedMultiplier: 0.8
+    dryDamagePerSecond: 0.03
+  accumulationBoss:
+    maxHp: 300
+    stackInterval: 1.5
+    maxStacks: 5
+    releaseWarning: 1
+    shockwaveRadius: 3.5
+    shockwaveDamage: 30
+    exhaustTime: 2
+    chargeInterval: 3
+    chargeWindup: 0.4
+    chargeSpeed: 12
+    chargeDistance: 6
+    chargeDamage: 15
   sliceBoss:
     maxHp: 400
     idleRange: {x: 0.8, y: 1.5}
@@ -107,6 +180,6 @@ MonoBehaviour:
     waveDamage: 20
     wallPause: 0.5
     returnSpeed: 7
-    rewindInterval: 8
+    rewindIntervalRange: {x: 6, y: 10}
     rewindWarning: 1
     rewindSeconds: 3

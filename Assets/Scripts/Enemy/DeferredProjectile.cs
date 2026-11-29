@@ -15,7 +15,7 @@ public class DeferredProjectile : MonoBehaviour, IRewindable
     float speed;
     int damage;
     float maxDistance;
-    TrailSettings trail;
+    TrailSettings? trail; // 없으면 궤적을 남기지 않는다(분기 보스 현실 투사체)
     Vector2 start;
     float traveled;
     bool done;
@@ -47,7 +47,7 @@ public class DeferredProjectile : MonoBehaviour, IRewindable
         dodged = s.dodged;
     }
 
-    public void Init(Vector2 dir, float speed, int damage, float maxDistance, TrailSettings trail)
+    public void Init(Vector2 dir, float speed, int damage, float maxDistance, TrailSettings? trail)
     {
         direction = dir;
         this.speed = speed;
@@ -95,12 +95,12 @@ public class DeferredProjectile : MonoBehaviour, IRewindable
     void Finish(Vector2 end)
     {
         done = true;
-        if ((end - start).sqrMagnitude > 0.01f)
+        if (trail.HasValue && (end - start).sqrMagnitude > 0.01f)
         {
             var go = new GameObject("TrailStrike");
             go.AddComponent<RewindSpawned>();
             go.transform.SetParent(transform.parent);
-            go.AddComponent<TrailStrike>().Init(start, end, trail);
+            go.AddComponent<TrailStrike>().Init(start, end, trail.Value);
         }
         lifetime.Despawn();
     }

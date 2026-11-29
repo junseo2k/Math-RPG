@@ -11,6 +11,7 @@ public class RunState
     public bool clockHeld;
     public List<StartAbilityDef> choices = new();
     public StartAbilityDef selectedAbility;
+    public StartingPower? startingPower;
 
     public int gold;
     public Dictionary<TraitId, int> traits = new();
@@ -29,6 +30,8 @@ public class PersistentState
     public int day = 1;
     public int deathCount;
     public List<int> bossEncounters = new();
+    // 직전 판이 사망으로 끝났을 때 죽은 곳: -1 사망 아님, 0 일반 방, N = N번째 보스 (부활 대사 선택용)
+    public int lastDeathBoss = -1;
 
     public int memoryShards;
     public int invested;

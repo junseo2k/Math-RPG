@@ -57,11 +57,17 @@ public class RoomManager : MonoBehaviour, IRewindable
     PlayerController player;
     Rigidbody2D playerBody;
     CameraFollow follow;
+    static readonly Vector2 ShopCenter = new(128f, 0f);
     Transform room;
+    Transform shop;
+    Vector2 shopReturn;
+    ShopPassage shopPassage;
     RoomExit exit;
     RoomLayout currentLayout;
     int alive;
     int normalRoomsEntered;
+    HealingPool[] pools = System.Array.Empty<HealingPool>();
+    readonly List<PatrolEnemy> patrolEnemies = new();
     readonly List<RoomLayout> bag = new();
     readonly List<Collider2D> enemyColliders = new();
 
@@ -94,11 +100,11 @@ public class RoomManager : MonoBehaviour, IRewindable
         if (flow)
         {
             flow.StageChanged += OnStageChanged;
+            flow.StateChanged += OnStateChanged;
             flow.RunReset += OnRunReset;
         }
-        // 시작 능력 선택이 없어져 GameFlow가 먼저 1스테이지에 들어갔을 수 있음
-        if (flow && flow.Stage > 0) OnStageChanged(flow.Stage);
-        else Build(RoomLayouts.Arena);
+        if (!flow) Build(RoomLayouts.Arena);
+        else if (flow.State != GameState.AbilitySelect) OnStageChanged(flow.Stage);
     }
 
     public object Capture() => new Snapshot { alive = alive, exitOpen = exit && exit.IsOpen };
@@ -107,6 +113,7 @@ public class RoomManager : MonoBehaviour, IRewindable
     {
         var s = (Snapshot)state;
         alive = s.alive;
+        UpdatePools();
         if (!exit) return;
         exit.Remaining = alive;
         exit.SetOpen(s.exitOpen);
@@ -114,29 +121,133 @@ public class RoomManager : MonoBehaviour, IRewindable
 
     void OnDestroy()
     {
+        CloseShop(restorePosition: false);
         Rewindables.All.Remove(this);
         if (!flow) return;
         flow.StageChanged -= OnStageChanged;
+        flow.StateChanged -= OnStateChanged;
         flow.RunReset -= OnRunReset;
+    }
+
+    void OnStateChanged(GameState state)
+    {
+        if (state == GameState.Shop)
+        {
+            if (shop || !player) return;
+            shopReturn = playerBody.position;
+            var prefab = RoomLayoutPrefab.Load(RoomLayoutPrefab.ShopName);
+            var layout = (spawn: RoomLayoutPrefab.ShopStart, portal: RoomLayoutPrefab.ShopReturn,
+                bounds: RoomLayoutPrefab.ShopWalkBounds);
+            if (prefab)
+            {
+                try { layout = RoomLayoutPrefab.ReadShop(prefab); }
+                catch (System.InvalidOperationException error)
+                {
+                    Debug.LogError($"{prefab.name}: {error.Message}", prefab);
+                    prefab = null;
+                }
+            }
+
+            if (prefab) shop = Instantiate(prefab, ShopCenter, Quaternion.identity).transform;
+            else
+            {
+                shop = new GameObject(RoomLayoutPrefab.ShopName).transform;
+                shop.position = ShopCenter;
+                AddShopVisual(shop, "Background", "shop_cosmic_background", Vector2.zero, new Vector2(48f, 27f), -12);
+                AddShopVisual(shop, "Platform", "shop_cosmic_platform", new Vector2(0f, -3.8f), new Vector2(11f, 4f), -10);
+                AddShopVisual(shop, "Merchant", "shop_cosmic_merchant", new Vector2(-2.5f, -2.7f), new Vector2(2f, 3f), 0);
+            }
+            shop.name = RoomLayoutPrefab.ShopName;
+            HideAuthoring(shop);
+            BuildShopWalls(layout.bounds);
+            ShopPassage.Create(shop, "ReturnPortal", layout.portal, isReturn: true);
+            player.StopForShop();
+            MovePlayer(shop.TransformPoint(layout.spawn));
+            if (follow)
+            {
+                follow.MinX = follow.MaxX = ShopCenter.x;
+                follow.MinY = follow.MaxY = ShopCenter.y;
+            }
+        }
+        else CloseShop(restorePosition: state == GameState.Playing);
+    }
+
+    public static void AddShopVisual(Transform parent, string label, string resource, Vector2 offset, Vector2 size, int order)
+    {
+        var sprite = Resources.Load<Sprite>("Art/" + resource);
+        if (!sprite && label != "Background") return;
+        var view = new GameObject(label).AddComponent<SpriteRenderer>();
+        view.transform.SetParent(parent, false);
+        view.transform.localPosition = offset;
+        view.sprite = sprite ? sprite : Square;
+        view.color = sprite ? Color.white : new Color(0.055f, 0.04f, 0.12f);
+        view.sortingOrder = order;
+        var bounds = view.sprite.bounds.size;
+        view.transform.localScale = new Vector3(size.x / bounds.x, size.y / bounds.y, 1f);
+    }
+
+    static void HideAuthoring(Transform root)
+    {
+        var authoring = root.Find(RoomLayoutPrefab.Authoring);
+        if (authoring) authoring.gameObject.SetActive(false);
+    }
+
+    void BuildShopWalls(Rect bounds)
+    {
+        AddShopWall(new Vector2(bounds.xMin - 0.5f, bounds.center.y), new Vector2(1f, bounds.height + 2f));
+        AddShopWall(new Vector2(bounds.xMax + 0.5f, bounds.center.y), new Vector2(1f, bounds.height + 2f));
+        AddShopWall(new Vector2(bounds.center.x, bounds.yMin - 0.5f), new Vector2(bounds.width, 1f));
+        AddShopWall(new Vector2(bounds.center.x, bounds.yMax + 0.5f), new Vector2(bounds.width, 1f));
+    }
+
+    void AddShopWall(Vector2 position, Vector2 size)
+    {
+        var wall = new GameObject("WalkBoundary").AddComponent<BoxCollider2D>();
+        wall.transform.SetParent(shop, false);
+        wall.transform.localPosition = position;
+        wall.size = size;
+    }
+
+    void MovePlayer(Vector2 position)
+    {
+        playerBody.position = position;
+        player.transform.position = position;
+    }
+
+    void CloseShop(bool restorePosition)
+    {
+        if (!shop) return;
+        shop.gameObject.SetActive(false);
+        Destroy(shop.gameObject);
+        shop = null;
+        if (!player) return;
+        if (restorePosition)
+        {
+            MovePlayer(shopReturn);
+            SetCameraBounds(currentLayout);
+        }
+        playerBody.linearVelocity = Vector2.zero;
     }
 
     void OnRunReset()
     {
         bag.Clear();
         normalRoomsEntered = 0;
-        Build(RoomLayouts.Arena);
     }
 
     void OnStageChanged(int stage)
     {
-        if (flow.IsBossStage) BuildBossRoom();
+        if (stage == 0) Build(RoomLayouts.Arena, prefabKey: "StartRoom");
+        else if (flow.IsBossStage) BuildBossRoom();
         else BuildNormalRoom();
     }
 
     void BuildNormalRoom()
     {
         var layout = NextLayout();
-        Build(layout);
+        bool isAqueduct = flow.BossIndex < 0;
+        if (isAqueduct) layout = RoomLayouts.AqueductNormal[System.Array.IndexOf(RoomLayouts.Normal, layout)];
+        layout = Build(layout, includePools: isAqueduct);
 
         int count = enemiesPerRoom[Mathf.Min(normalRoomsEntered, enemiesPerRoom.Length - 1)];
         normalRoomsEntered++;
@@ -151,7 +262,6 @@ public class RoomManager : MonoBehaviour, IRewindable
         for (int i = 0; i < count; i++) SpawnEnemy(spots[i]);
 
         alive = count;
-        currentLayout = layout;
         exit = CreateExit(layout);
         exit.Remaining = alive;
         if (alive == 0) OnRoomCleared();
@@ -160,21 +270,30 @@ public class RoomManager : MonoBehaviour, IRewindable
     // 클리어 확정: 출구 개방, 보스 직전 일반 스테이지면 숨겨진 시간의 통로 개방 (CombatDecisions 11장)
     void OnRoomCleared()
     {
+        UpdatePools();
         if (exit) exit.SetOpen(true);
-        if (!flow || flow.IsBossStage || !flow.IsBossStageAt(flow.Stage + 1) || currentLayout == null) return;
-        // 주 경로(입구 → 출구)에서 벗어난 입구 쪽 위 구석
-        var go = Sized("ShopPassage", currentLayout.Entrance + new Vector2(-0.5f, currentLayout.Height / 2f - 1.5f), new Vector2(1f, 2f), Square, ShopPassage.HiddenColor);
-        go.AddComponent<ShopPassage>();
+        if (shopPassage || !flow || flow.IsBossStage || !flow.IsBossStageAt(flow.Stage + 1) || currentLayout == null) return;
+        shopPassage = ShopPassage.Create(room, "ShopPassage", currentLayout.Passage, isReturn: false);
+    }
+
+    void UpdatePools()
+    {
+        foreach (var pool in pools)
+        {
+            if (alive > 0) pool.Open();
+            else pool.Close();
+        }
     }
 
     void BuildBossRoom()
     {
-        Build(RoomLayouts.Arena);
+        Build(flow.BossIndex == 0 ? RoomLayouts.BranchingArena : RoomLayouts.Arena,
+            prefabKey: flow.BossIndex switch { 1 => "DeferralArena", 2 => "ReversalArena", _ => null });
         switch (flow.BossIndex)
         {
             case 0:
-                // 시험판 보스(SliceBoss)는 코드만 남김
-                SpawnBoss<AccumulationBoss>("시간 축적", "boss_accumulation", new Color(0.7f, 0.35f, 0.6f));
+                // 19시의 시종(2026-11-14). 시간 축적·시험판 보스(SliceBoss)는 코드만 남김(축적 자리는 시험판 A 이후 결정)
+                SpawnBoss<BranchingBoss>("19시의 시종", "boss_branching", new Color(0.55f, 0.6f, 0.85f));
                 break;
             case 1:
                 SpawnBoss<DeferralBoss>("시간 유예", "boss_deferral", new Color(0.85f, 0.6f, 0.25f));
@@ -184,7 +303,7 @@ public class RoomManager : MonoBehaviour, IRewindable
                 break;
             default:
                 // 1장 보스는 3명. 그 밖의 설정에서는 출구만 열어 둠
-                exit = CreateExit(RoomLayouts.Arena);
+                exit = CreateExit(currentLayout);
                 exit.SetOpen(true);
                 break;
         }
@@ -192,11 +311,12 @@ public class RoomManager : MonoBehaviour, IRewindable
 
     void SpawnBoss<T>(string displayName, string art, Color color) where T : Component
     {
-        var boss = Block(typeof(T).Name, new Vector2(6f, 0f), new Vector2(2f, 2f), color);
+        var boss = Block(typeof(T).Name, currentLayout.BossSpawn, new Vector2(2f, 2f), color);
         boss.GetComponent<BoxCollider2D>().isTrigger = true;
         AssetLibrary.ApplyCharacter(boss.GetComponent<SpriteRenderer>(), art + "_idle");
         boss.AddComponent<SpriteAnimator>().BaseName = art;
-        boss.AddComponent<T>();
+        if (boss.AddComponent<T>() is BranchingBoss branching)
+            branching.BaseTerrain = currentLayout;
         boss.AddComponent<HitFlash>();
         CurrentBoss = boss.GetComponent<Health>();
         CurrentBossName = displayName;
@@ -215,24 +335,53 @@ public class RoomManager : MonoBehaviour, IRewindable
         return layout;
     }
 
-    void Build(RoomLayout layout)
+    RoomLayout Build(RoomLayout layout, bool includePools = false, string prefabKey = null)
     {
-        if (room) Destroy(room.gameObject);
-        room = new GameObject($"Room_{layout.Name}").transform;
-        exit = null;
+        CloseShop(restorePosition: false);
+        shopPassage = null;
+        if (room)
+        {
+            foreach (var pool in pools) pool.enabled = false;
+            room.gameObject.SetActive(false);
+            Destroy(room.gameObject);
+        }
+        patrolEnemies.Clear();
+        prefabKey ??= layout.Name;
+        var prefab = RoomLayoutPrefab.Load(prefabKey);
+        if (prefab)
+        {
+            try { layout = RoomLayoutPrefab.ReadBattle(prefab, layout, prefabKey); }
+            catch (System.InvalidOperationException error)
+            {
+                Debug.LogError($"{prefab.name}: {error.Message}", prefab);
+                prefab = null;
+            }
+        }
 
+        room = prefab ? Instantiate(prefab, Vector3.zero, Quaternion.identity).transform : new GameObject().transform;
+        room.name = $"Room_{prefabKey}";
+        HideAuthoring(room);
+        exit = null;
+        CurrentBoss = null;
+        CurrentBossName = null;
+
+        BuildShell(room, layout);
+        pools = RoomDecor.Build(layout, room, includePools);
+        player.NormalTerrain = includePools ? layout : null;
+        var playerCollider = player.GetComponent<Collider2D>();
+        foreach (var pool in pools) pool.Initialize(player.Health, playerCollider, patrolEnemies);
+
+        currentLayout = layout;
+        MovePlayer(layout.Entrance);
+        playerBody.linearVelocity = Vector2.zero;
+        SetCameraBounds(layout);
+        return layout;
+    }
+
+    void SetCameraBounds(RoomLayout layout)
+    {
         float halfW = layout.Length / 2f;
         float halfH = layout.Height / 2f;
-        Floor(new Vector2(layout.Length, layout.Height));
-        Terrain("WallL", new Vector2(-halfW - 0.5f, 0f), new Vector2(1f, layout.Height + 2f));
-        Terrain("WallR", new Vector2(halfW + 0.5f, 0f), new Vector2(1f, layout.Height + 2f));
-        Terrain("WallT", new Vector2(0f, halfH + 0.5f), new Vector2(layout.Length, 1f));
-        Terrain("WallB", new Vector2(0f, -halfH - 0.5f), new Vector2(layout.Length, 1f));
-        foreach (var (center, size) in layout.Blocks) Terrain("Block", center, size);
-        RoomDecor.Build(layout, room);
-
-        player.transform.position = layout.Entrance;
-        playerBody.linearVelocity = Vector2.zero;
         if (follow)
         {
             follow.MinX = -halfW;
@@ -249,6 +398,7 @@ public class RoomManager : MonoBehaviour, IRewindable
         go.AddComponent<SpriteAnimator>().BaseName = "enemy_sentinel";
         var enemy = go.AddComponent<PatrolEnemy>();
         enemy.Removed += OnEnemyRemoved;
+        patrolEnemies.Add(enemy);
 
         // 적끼리, 적과 플레이어는 서로 밀치지 않음(접촉 피해 없음 규칙)
         var col = go.GetComponent<Collider2D>();
@@ -308,33 +458,44 @@ public class RoomManager : MonoBehaviour, IRewindable
         return go;
     }
 
+    // 바닥·사방 벽·블록. 게임과 프리팹 편집 미리보기(RoomPrefabPreview)가 같이 쓴다
+    public static void BuildShell(Transform parent, RoomLayout layout)
+    {
+        float halfW = layout.Length / 2f;
+        float halfH = layout.Height / 2f;
+        var floorTile = AssetLibrary.LoadSprite("tile_ground_ch1");
+        var floor = Sized(parent, "Floor", Vector2.zero, new Vector2(layout.Length, layout.Height),
+            floorTile ? floorTile : Square, floorTile ? Color.white : FloorColor, collider: false);
+        floor.GetComponent<SpriteRenderer>().sortingOrder = -10;
+        Terrain(parent, "WallL", new Vector2(-halfW - 0.5f, 0f), new Vector2(1f, layout.Height + 2f));
+        Terrain(parent, "WallR", new Vector2(halfW + 0.5f, 0f), new Vector2(1f, layout.Height + 2f));
+        Terrain(parent, "WallT", new Vector2(0f, halfH + 0.5f), new Vector2(layout.Length, 1f));
+        Terrain(parent, "WallB", new Vector2(0f, -halfH - 0.5f), new Vector2(layout.Length, 1f));
+        foreach (var (center, size) in layout.Blocks) Terrain(parent, "Block", center, size);
+    }
+
     // 지형(벽·기둥): 크기를 스케일이 아니라 충돌·타일 크기로 지정(타일 그림이 늘어나지 않게)
-    void Terrain(string name, Vector2 pos, Vector2 size)
+    static void Terrain(Transform parent, string name, Vector2 pos, Vector2 size)
     {
         var tile = AssetLibrary.LoadSprite("tile_wall_ch1");
-        Sized(name, pos, size, tile ? tile : Square, tile ? Color.white : GroundColor);
+        Sized(parent, name, pos, size, tile ? tile : Square, tile ? Color.white : GroundColor);
     }
 
-    // 바닥: 충돌 없음, 모든 것 아래에 그림
-    void Floor(Vector2 size)
-    {
-        var tile = AssetLibrary.LoadSprite("tile_ground_ch1");
-        var go = Sized("Floor", Vector2.zero, size, tile ? tile : Square, tile ? Color.white : FloorColor);
-        Destroy(go.GetComponent<BoxCollider2D>());
-        go.GetComponent<SpriteRenderer>().sortingOrder = -10;
-    }
+    GameObject Sized(string name, Vector2 pos, Vector2 size, Sprite sprite, Color color) =>
+        Sized(room, name, pos, size, sprite, color);
 
-    GameObject Sized(string name, Vector2 pos, Vector2 size, Sprite sprite, Color color)
+    static GameObject Sized(Transform parent, string name, Vector2 pos, Vector2 size, Sprite sprite, Color color,
+        bool collider = true)
     {
         var go = new GameObject(name);
-        go.transform.SetParent(room);
+        go.transform.SetParent(parent);
         go.transform.position = pos;
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
         sr.color = color;
         sr.drawMode = SpriteDrawMode.Tiled;
         sr.size = size;
-        go.AddComponent<BoxCollider2D>().size = size;
+        if (collider) go.AddComponent<BoxCollider2D>().size = size;
         return go;
     }
 

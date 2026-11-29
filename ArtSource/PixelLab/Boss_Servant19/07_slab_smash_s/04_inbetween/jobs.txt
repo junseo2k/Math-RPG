@@ -1,0 +1,1 @@
+transfer_outfit c298b8b8-39cf-4f2e-a53f-c6ed00a6fd74 frames f2,f3,f4,f11 ref=south_neutral_approved palette16

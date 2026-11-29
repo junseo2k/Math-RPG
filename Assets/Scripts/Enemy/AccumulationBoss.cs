@@ -14,6 +14,7 @@ public class AccumulationBoss : MonoBehaviour, IRewindable
         public float stackLeft, chargeLeft, phaseLeft, traveled;
         public Vector2 chargeDir;
         public bool hit;
+        public int warnCue, windupCue;
     }
 
     // 전투 수치는 CombatBalance (Tools/전투 밸런스 열기)
@@ -49,6 +50,9 @@ public class AccumulationBoss : MonoBehaviour, IRewindable
     float traveled;
     Vector2 chargeDir;
     bool hit;
+    // 반복되는 운명: 방출 예고·돌진 예비 동작
+    RepeatCue warnCue;
+    RepeatCue windupCue;
 
     void Awake()
     {
@@ -80,6 +84,8 @@ public class AccumulationBoss : MonoBehaviour, IRewindable
         traveled = traveled,
         chargeDir = chargeDir,
         hit = hit,
+        warnCue = warnCue.index,
+        windupCue = windupCue.index,
     };
 
     public void Restore(object state)
@@ -94,6 +100,8 @@ public class AccumulationBoss : MonoBehaviour, IRewindable
         traveled = s.traveled;
         chargeDir = s.chargeDir;
         hit = s.hit;
+        warnCue.index = s.warnCue;
+        windupCue.index = s.windupCue;
         if (anim) anim.Release();
         UpdateView();
     }
@@ -130,12 +138,14 @@ public class AccumulationBoss : MonoBehaviour, IRewindable
                 {
                     phase = Phase.Warning;
                     phaseLeft = B.releaseWarning;
+                    warnCue.Start();
                     SoundPlayer.Play("sfx_acc_warning");
                 }
                 else if (chargeLeft <= 0f && player)
                 {
                     phase = Phase.Windup;
                     phaseLeft = B.chargeWindup;
+                    windupCue.Start();
                     SoundPlayer.Play("sfx_acc_windup");
                 }
                 break;
@@ -192,10 +202,10 @@ public class AccumulationBoss : MonoBehaviour, IRewindable
     {
         body.color = phase switch
         {
-            Phase.Windup => new Color(1f, 0.6f, 0.1f),
-            Phase.Warning => Mathf.FloorToInt(phaseLeft / 0.1f) % 2 == 0 ? Color.white : baseColor,
+            Phase.Windup => WindupColor,
+            Phase.Warning => Blink(phaseLeft),
             Phase.Exhausted => baseColor * 0.5f,
-            _ => baseColor,
+            _ => EarlyColor(),
         };
         if (anim)
         {
@@ -209,6 +219,20 @@ public class AccumulationBoss : MonoBehaviour, IRewindable
             });
             if (phase == Phase.Charging) anim.Face(chargeDir.x < 0f ? -1 : 1);
         }
+    }
+
+    static readonly Color WindupColor = new(1f, 0.6f, 0.1f);
+
+    Color Blink(float left) => Mathf.FloorToInt(left / 0.1f) % 2 == 0 ? Color.white : baseColor;
+
+    // 반복되는 운명: 다시 겪는 방출 예고·돌진 예비 동작을 특성 시간만큼 먼저 보여 준다
+    Color EarlyColor()
+    {
+        if (phase is not (Phase.Accumulating or Phase.Windup or Phase.Charging)) return baseColor;
+        float warnLead = stackLeft + Mathf.Max(B.maxStacks - Stacks - 1, 0) * B.stackInterval;
+        if (Stacks < B.maxStacks && warnCue.ShowEarly(warnLead)) return Blink(warnLead);
+        if (phase == Phase.Accumulating && windupCue.ShowEarly(chargeLeft)) return WindupColor;
+        return baseColor;
     }
 
     void Shockwave()

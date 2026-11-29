@@ -1,0 +1,50 @@
+[
+ {
+  "frame": "f1",
+  "source": "local (approved pose)"
+ },
+ {
+  "frame": "f2",
+  "source": "local"
+ },
+ {
+  "frame": "f3",
+  "source": "local (approved pose)"
+ },
+ {
+  "frame": "f4",
+  "source": "local"
+ },
+ {
+  "frame": "f5",
+  "source": "local (approved pose)"
+ },
+ {
+  "frame": "f6",
+  "source": "local"
+ },
+ {
+  "frame": "f7",
+  "source": "local"
+ },
+ {
+  "frame": "f8",
+  "source": "local"
+ },
+ {
+  "frame": "f9",
+  "source": "seg/C_5.png + sun"
+ },
+ {
+  "frame": "f10",
+  "source": "seg/C_6.png + sun"
+ },
+ {
+  "frame": "f11",
+  "source": "seg/C_7.png + sun"
+ },
+ {
+  "frame": "f12",
+  "source": "keypose_v2/idle_s_104.png + sun"
+ }
+]

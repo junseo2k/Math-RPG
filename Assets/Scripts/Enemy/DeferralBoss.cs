@@ -10,6 +10,7 @@ public class DeferralBoss : MonoBehaviour, IRewindable
         public Vector3 position;
         public Vector2 dir;
         public float fireLeft;
+        public int fireCue;
     }
 
     // 전투 수치는 CombatBalance (Tools/전투 밸런스 열기)
@@ -29,6 +30,8 @@ public class DeferralBoss : MonoBehaviour, IRewindable
     // 방 안을 비스듬히 떠돌다 경계에서 튕긴다
     Vector2 dir;
     float nextFire;
+    // 반복되는 운명: 다시 쏜 투사체의 궤적 깜빡임을 일찍 시작
+    RepeatCue fireCue;
 
     void Awake()
     {
@@ -76,6 +79,7 @@ public class DeferralBoss : MonoBehaviour, IRewindable
         position = transform.position,
         dir = dir,
         fireLeft = Mathf.Max(nextFire - Time.time, 0f),
+        fireCue = fireCue.index,
     };
 
     public void Restore(object state)
@@ -84,6 +88,7 @@ public class DeferralBoss : MonoBehaviour, IRewindable
         transform.position = s.position;
         dir = s.dir;
         nextFire = Time.time + s.fireLeft;
+        fireCue.index = s.fireCue;
         if (anim) anim.Release();
     }
 
@@ -104,7 +109,9 @@ public class DeferralBoss : MonoBehaviour, IRewindable
         sr.sprite = AssetLibrary.SpriteUnitsOr("fx_def_projectile", 1f, RoomManager.Square);
         sr.color = ProjectileColor;
         sr.sortingOrder = 2;
-        go.AddComponent<DeferredProjectile>().Init(direction, B.projectileSpeed, B.directDamage, B.maxDistance, B.trail);
+        var trail = B.trail;
+        if (fireCue.Start()) trail.warning = Mathf.Min(trail.warning + RewardEffects.RepeatEarly, trail.delay);
+        go.AddComponent<DeferredProjectile>().Init(direction, B.projectileSpeed, B.directDamage, B.maxDistance, trail);
     }
 
     void OnHit(int _)

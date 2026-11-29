@@ -17,6 +17,7 @@ public class RoomExit : MonoBehaviour
     {
         GetComponent<BoxCollider2D>().isTrigger = true;
         view = GetComponent<SpriteRenderer>();
+        view.sortingOrder = -1;
         flow = FindAnyObjectByType<GameFlow>();
         SetOpen(false);
     }

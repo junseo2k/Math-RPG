@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -159,13 +159,57 @@ public class CombatBalance : ScriptableObject
         [Tooltip("몇 초 전 위치로 되돌리는지")] public float rewindSeconds = 3f;
     }
 
+    [Serializable]
+    public class BranchingBossStats
+    {
+        [Tooltip("최대 HP. 다음 등장부터 반영")] public int maxHp = 300;
+        [Tooltip("걷기 속도(m/초)")] public float walkSpeed = 1f;
+        [Tooltip("플레이어와 유지하는 거리(m)")] public float keepDistance = 2.5f;
+        [Header("정원사 패턴")]
+        [Min(0.1f)] public float patternInterval = 1.3f;
+        [Min(0.1f)] public float patternWindup = 1.1f;
+        [Min(0.1f)] public float branchReveal = 0.65f;
+        [Min(0.05f)] public float executionTime = 0.22f;
+        [Min(0.1f)] public float recovery = 0.55f;
+        [Min(0.1f)] public float crescentWindup = 0.65f;
+        [Min(0.1f)] public float crescentRadius = 3.2f;
+        [Range(1f, 180f)] public float crescentAngle = 110f;
+        [Min(1)] public int crescentDamage = 16;
+        [Min(0.1f)] public float dashLength = 7f;
+        [Min(0.1f)] public float dashWidth = 1.3f;
+        [Min(0.05f)] public float dashDuration = 0.35f;
+        [Range(1f, 120f)] public float dashSeparation = 30f;
+        [Min(1)] public int dashDamage = 20;
+        [Tooltip("분사 반지름(아트 픽셀)"), Min(1f)] public float sprayRadiusPixels = 6f;
+        [Tooltip("일반 분사 전에 추가로 접근하는 최대 시간(초)"), Min(0f)] public float sprayApproachTime = 3f;
+        [Min(1)] public int waterDamage = 14;
+        [Min(1)] public int earthDamage = 10;
+        [Min(0f)] public float earthSlowTime = 2f;
+        [Range(0.1f, 1f)] public float earthMoveMultiplier = 0.7f;
+        [Header("마른 현실의 시종")]
+        [Range(0f, 1f)] public float cloneHpRatio = 0.5f;
+        [Min(0f)] public float cloneFirstDelay = 2f;
+        [Min(0.1f)] public float cloneOffset = 4f;
+        [Header("괭이로 만드는 지형")]
+        public Vector2 staffStrikeSize = new(4f, 4f);
+        [Tooltip("미사용: 2026-11-29부터 자루 찍기 지형은 보스전 동안 계속 유지")]
+        [Min(0.1f)] public float patchDuration = 13f;
+        [Range(0.1f, 1f)] public float dryMoveMultiplier = 0.8f;
+        [Range(0.1f, 1f)] public float waterMoveMultiplier = 0.7f;
+        [Range(0f, 1f)] public float waterOutgoingDamage = 0.5f;
+    }
+
     [Header("플레이어")]
     public PlayerStats player = new();
     [Header("플레이어 — 검")]
     public SwordStats sword = new();
+    [Header("일반 방 — 얕은 물")]
+    [Range(0f, 1f)] public float poolHealPerSecond = 0.02f;
     [Header("일반 적 — 밤의 파수꾼")]
     public SentinelStats sentinel = new();
-    [Header("보스 1 — 시간 축적")]
+    [Header("보스 1 — 시간 분기 (19시, 2026-11-14)")]
+    public BranchingBossStats branchingBoss = new();
+    [Header("시간 축적 (자리 미정, 지금은 등장하지 않음)")]
     public AccumulationBossStats accumulationBoss = new();
     [Header("시험판 보스 (지금은 등장하지 않음)")]
     public SliceBossStats sliceBoss = new();

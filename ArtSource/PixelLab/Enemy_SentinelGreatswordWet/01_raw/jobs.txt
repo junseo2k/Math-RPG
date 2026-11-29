@@ -1,0 +1,6 @@
+75d975f2-313a-40cd-9988-39bc801c3cb2 create_image_pro 32x32 x64 palette16
+75e34790-a9d5-4e55-a96f-1cc4e6a971d4 create_image_pro 20x24 x64 palette16
+72ed8b32-666d-44f3-ac24-e279d8d5ba63 image_to_pixelart faithful 200 32x32
+d34de3ad-dfe2-4744-8e7c-3e2b13c6b098 image_to_pixelart redraw 32x32
+8cefcd42-ff17-49d1-88a2-35ef2352e726 pixflux init=v5 s250
+61b3ed3f-b63b-49d1-a175-0675b8de36f6 pixflux init=v5 s150

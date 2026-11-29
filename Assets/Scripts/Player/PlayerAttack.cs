@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(10)]
 [RequireComponent(typeof(PlayerController))]
 public class PlayerAttack : MonoBehaviour, IRewindable
 {
@@ -13,7 +14,6 @@ public class PlayerAttack : MonoBehaviour, IRewindable
         public float bonusLeft;
         public (float amount, float left)[] oneShot;
         public float pendingLeft;
-        public Vector2 pendingDir;
         public int pendingDamage;
         public bool pendingCrit;
         public int pendingStep;
@@ -45,9 +45,8 @@ public class PlayerAttack : MonoBehaviour, IRewindable
     float bonusUntil;
     // 다음 공격 1회 피해 증가%(만료 시각). 휘두르면 소모
     readonly List<(float amount, float until)> oneShot = new();
-    // 휘두른 뒤 판정 대기 중인 공격. 방향·피해는 클릭 순간 값 (hitAt < 0 = 없음)
+    // 휘두른 뒤 판정 대기 중인 공격. 피해는 클릭 순간 계산 (hitAt < 0 = 없음)
     float hitAt = -1f;
-    Vector2 pendingDir;
     int pendingDamage;
     bool pendingCrit;
     int pendingStep;
@@ -130,7 +129,6 @@ public class PlayerAttack : MonoBehaviour, IRewindable
             bonusLeft = Mathf.Max(bonusUntil - Time.time, 0f),
             oneShot = o,
             pendingLeft = hitAt < 0f ? -1f : Mathf.Max(hitAt - Time.time, 0f),
-            pendingDir = pendingDir,
             pendingDamage = pendingDamage,
             pendingCrit = pendingCrit,
             pendingStep = pendingStep,
@@ -148,7 +146,6 @@ public class PlayerAttack : MonoBehaviour, IRewindable
         oneShot.Clear();
         foreach (var (amount, left) in s.oneShot) oneShot.Add((amount, Time.time + left));
         hitAt = s.pendingLeft < 0f ? -1f : Time.time + s.pendingLeft;
-        pendingDir = s.pendingDir;
         pendingDamage = s.pendingDamage;
         pendingCrit = s.pendingCrit;
         pendingStep = s.pendingStep;
@@ -218,10 +215,8 @@ public class PlayerAttack : MonoBehaviour, IRewindable
         SoundPlayer.Play("sfx_sword_swing", 3);
         if (anim)
         {
-            // 그 방향 3연격 그림이 없으면 기존 단일 공격 그림(2026-11-08 사용자: 동쪽만 3연격)
-            string state = "attack" + (step + 1);
-            anim.SetFps(state, B.comboFps);
-            anim.PlayOnce(anim.Has(state) ? state : "attack");
+            string direction = PlayerController.DirectionOf(controller.Aim);
+            anim.PlayOnce(AttackClip(step, direction), direction);
         }
 
         float swingBonus = 0f;
@@ -233,10 +228,20 @@ public class PlayerAttack : MonoBehaviour, IRewindable
         pendingCrit = UnityEngine.Random.value < B.critChance;
         float scaled = B.damage * hit.damageMultiplier * (1f + DamageBonus + ZoneDamageBonus + swingBonus) * (pendingCrit ? B.critMultiplier : 1f);
         pendingDamage = Health.Round(scaled + (HasBonus ? bonus : 0));
-        pendingDir = controller.Aim;
+        CombatLabTrace.Record($"공격 계산: 기본 {B.damage} × 콤보 {hit.damageMultiplier:0.##} × (1 + 상시 {DamageBonus:P0} + 범위 {ZoneDamageBonus:P0} + 일회성 {swingBonus:P0}) · 치명타 {pendingCrit} · 고정 추가 {(HasBonus ? bonus : 0)} → {pendingDamage}");
         pendingStep = step;
         hitAt = Time.time + hit.hitDelay;
         if (hitAt <= Time.time) Strike();
+    }
+
+    static string ComboClip(int step) => "attack" + (step + 1);
+
+    string AttackClip(int step, string direction)
+    {
+        string clip = ComboClip(step);
+        if (!anim.Has(clip, direction)) return "attack";
+        anim.SetFps(clip, B.comboFps);
+        return clip;
     }
 
     // 내리치는 프레임에 판정. 그 전에 경직·사망하면 취소
@@ -245,10 +250,15 @@ public class PlayerAttack : MonoBehaviour, IRewindable
         hitAt = -1f;
         if (!controller.CanAttack) return;
         LastHitCrit = pendingCrit;
-        int total = pendingDamage;
-        Vector2 center = (Vector2)transform.position + pendingDir * (transform.localScale.x + B.range.x) * 0.5f;
+        int total = controller.ApplyOutgoingTerrainModifier(pendingDamage);
+        if (anim && (anim.State == "attack" || anim.State == ComboClip(pendingStep)))
+        {
+            string direction = PlayerController.DirectionOf(controller.Aim);
+            anim.RetargetOnce(AttackClip(pendingStep, direction), direction);
+        }
+        Vector2 center = HitBoxCenter;
         swingCenter = center;
-        swingAngle = Mathf.Atan2(pendingDir.y, pendingDir.x) * Mathf.Rad2Deg;
+        swingAngle = HitBoxAngle;
         swingShownUntil = Time.time + swingShowTime;
         bool landed = false;
         float stop = B.combo[Mathf.Clamp(pendingStep, 0, B.combo.Length - 1)].hitStop;
@@ -267,6 +277,6 @@ public class PlayerAttack : MonoBehaviour, IRewindable
         readyAt += stop;
         comboUntil += stop;
         bonus = 0;
-        HitLanded?.Invoke(center, B.range, swingAngle, total);
+        HitLanded?.Invoke(center, B.range, swingAngle, pendingDamage);
     }
 }

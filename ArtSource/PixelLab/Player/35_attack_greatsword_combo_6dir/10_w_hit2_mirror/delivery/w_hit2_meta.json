@@ -1,0 +1,29 @@
+{
+ "clip": "attack_greatsword_combo_hit2",
+ "direction": "west",
+ "cell": [
+  104,
+  104
+ ],
+ "pivot": [
+  52,
+  94
+ ],
+ "fps": 16,
+ "frame_ms": 62,
+ "frames": 8,
+ "gap": 4,
+ "hit_frame": 3,
+ "link_frames": [
+  7,
+  8
+ ],
+ "link_to": "hit3_f1 (= #8)",
+ "starts_from": "hit1 #8 (= #1, 같은 자세)",
+ "palette": "02_final/palette.hex 16색",
+ "source": "동쪽 연격 GIF #8~#15(2타 f1~f8) 좌우 반전, 배경 투명, 피벗 (+5,+1); 태양 장식은 원본에 8장 모두 보임",
+ "effects_baked": [
+  3,
+  4
+ ]
+}

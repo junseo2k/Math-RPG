@@ -19,6 +19,7 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
     {
         public bool active;
         public bool removed;
+        public bool healthBarRevealed;
         public Vector2 position;
         public Vector2 velocity;
         public Vector2 dir;
@@ -33,6 +34,9 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
 
     static readonly Color WindupColor = new(1f, 0.6f, 0.1f);
     static readonly Color FrozenColor = new(0.4f, 0.7f, 1f);
+    // 쓰러짐 7장 10fps(0.7초) + 돌무더기 0.5초 (2026-11-26 사용자 결정)
+    const float DeathFps = 10f;
+    const float DeathShowTime = 1.2f;
 
     Rigidbody2D body;
     BoxCollider2D box;
@@ -47,11 +51,28 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
     AttackPhase attack;
     float attackTime;
     bool removed;
+    bool healthBarRevealed;
+    SpriteRenderer healthBar;
+    Transform healthFill;
+    float hideAt;
     float stunUntil;
     float frozenUntil;
     bool wasFrozen;
     float slowUntil;
     float slowRatio;
+
+    public bool AwareOfPlayer
+    {
+        get
+        {
+            if (!isActiveAndEnabled || removed) return false;
+            if (Attacking) return true;
+            if (!player) player = FindAnyObjectByType<PlayerController>();
+            return player && !player.Health.IsDead && Detects(player.transform.position - transform.position);
+        }
+    }
+
+    static bool Detects(Vector2 delta) => delta.sqrMagnitude <= B.detectRange * B.detectRange;
 
     bool Attacking => attack != AttackPhase.None;
     bool Frozen => Time.time < frozenUntil;
@@ -88,6 +109,7 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
     {
         active = gameObject.activeSelf,
         removed = removed,
+        healthBarRevealed = healthBarRevealed,
         position = transform.position,
         velocity = body.linearVelocity,
         dir = dir,
@@ -103,8 +125,12 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
     public void Restore(object state)
     {
         var s = (Snapshot)state;
-        gameObject.SetActive(s.active);
+        // 쓰러지는 도중으로 되돌아가면 바로 숨김(쓰러짐을 다시 재생하지 않음)
+        gameObject.SetActive(s.active && !s.removed);
         removed = s.removed;
+        healthBarRevealed = s.healthBarRevealed;
+        box.enabled = !removed;
+        if (!removed && anim) anim.Release();
         transform.position = s.position;
         body.position = s.position;
         body.linearVelocity = s.velocity;
@@ -122,6 +148,12 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
 
     void Update()
     {
+        if (removed)
+        {
+            body.linearVelocity = Vector2.zero;
+            if (Time.time >= hideAt) gameObject.SetActive(false);
+            return;
+        }
         if (Frozen)
         {
             body.linearVelocity = Vector2.zero;
@@ -152,7 +184,7 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
         if (player && !player.Health.IsDead)
         {
             Vector2 delta = player.transform.position - transform.position;
-            if (delta.magnitude <= B.detectRange)
+            if (Detects(delta))
             {
                 chasing = true;
                 speed = B.chaseSpeed;
@@ -176,9 +208,46 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
 
     void LateUpdate()
     {
-        if (!anim) return;
-        anim.Face(dir.x < 0f ? -1 : 1);
-        if (!Attacking) anim.SetLoop(body.linearVelocity.sqrMagnitude > 0.01f ? "walk" : "idle");
+        if (anim && !removed)
+        {
+            anim.Face(dir.x < 0f ? -1 : 1);
+            anim.SetDirection(PlayerController.DirectionOf(dir));
+            if (!Attacking) anim.SetLoop(body.linearVelocity.sqrMagnitude > 0.01f ? "walk" : "idle");
+        }
+        UpdateHealthBar();
+    }
+
+    void UpdateHealthBar()
+    {
+        bool visible = view && healthBarRevealed && !removed && !health.IsDead;
+        if (visible && !healthBar)
+        {
+            healthBar = CreateHealthBarSprite("HealthBar", new Color(0.12f, 0.08f, 0.09f), 3);
+            healthBar.transform.localScale = new Vector3(1f, 0.14f, 1f);
+            healthFill = CreateHealthBarSprite("HealthFill", new Color(0.95f, 0.24f, 0.28f), 4).transform;
+            healthFill.SetParent(healthBar.transform, false);
+        }
+
+        if (!healthBar) return;
+        if (healthBar.gameObject.activeSelf != visible) healthBar.gameObject.SetActive(visible);
+        if (!visible) return;
+
+        var bounds = view.bounds;
+        healthBar.transform.position = new Vector3(transform.position.x, bounds.max.y + 0.12f, transform.position.z);
+        float width = 0.92f * (health.Hp / (float)health.MaxHp);
+        healthFill.localPosition = new Vector3((width - 0.92f) * 0.5f, 0f, 0f);
+        healthFill.localScale = new Vector3(width, 0.6f, 1f);
+    }
+
+    SpriteRenderer CreateHealthBarSprite(string label, Color color, int sortingOrder)
+    {
+        var sprite = new GameObject(label).AddComponent<SpriteRenderer>();
+        sprite.transform.SetParent(transform, false);
+        sprite.sprite = RoomManager.Square;
+        sprite.color = color;
+        sprite.sortingLayerID = view.sortingLayerID;
+        sprite.sortingOrder = view.sortingOrder + sortingOrder;
+        return sprite;
     }
 
     // 진행 방향 앞이 벽이면 true
@@ -230,7 +299,6 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
         foreach (var hit in Physics2D.OverlapBoxAll(center, size, angle))
             if (hit.TryGetComponent(out PlayerController target))
                 target.Health.TakeHit(B.slashDamage, transform.position);
-        ShowSlash(center, size, angle);
         if (anim)
         {
             anim.PlayOnce("slash");
@@ -246,20 +314,10 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
         if (view && !Frozen) view.color = c;
     }
 
-    static void ShowSlash(Vector2 center, Vector2 size, float angle)
-    {
-        var slash = new GameObject("Slash").AddComponent<SpriteRenderer>();
-        slash.sprite = RoomManager.Square;
-        slash.color = new Color(1f, 1f, 1f, 0.5f);
-        slash.transform.position = center;
-        slash.transform.rotation = Quaternion.Euler(0f, 0f, angle);
-        slash.transform.localScale = size;
-        Destroy(slash.gameObject, 0.1f);
-    }
-
     // 예비 동작·공격 중에는 경직으로 취소되지 않음
     void OnDamaged(int _)
     {
+        if (health.Hp < health.MaxHp) healthBarRevealed = true;
         SoundPlayer.Play("sfx_enemy_hurt");
         if (anim && !Attacking) anim.PlayOnce("hurt");
         if (!Attacking) stunUntil = Time.time + B.hitStun;
@@ -277,7 +335,19 @@ public class PatrolEnemy : MonoBehaviour, IFreezable, IRewindable
     {
         if (removed) return;
         removed = true;
+        UpdateHealthBar();
         Removed?.Invoke();
-        gameObject.SetActive(false);
+        // 처치 즉시 방 계산에서 빠지고 충돌·공격도 끔. 쓰러짐 그림이 있으면 보여 준 뒤 숨김
+        attack = AttackPhase.None;
+        body.linearVelocity = Vector2.zero;
+        box.enabled = false;
+        SetColor(baseColor);
+        if (anim && anim.Has("death"))
+        {
+            anim.SetFps("death", DeathFps);
+            anim.PlayHold("death");
+            hideAt = Time.time + DeathShowTime;
+        }
+        else gameObject.SetActive(false);
     }
 }

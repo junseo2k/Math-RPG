@@ -9,6 +9,9 @@ public class RewardEffects : MonoBehaviour
 
     static readonly Color AfterimageColor = new(0.5f, 0.9f, 1f, 0.5f);
 
+    // 특성 "반복되는 운명" 값(초). 1장 보스가 다시 겪는 예고를 이만큼 일찍 보여 준다(RepeatCue). 역행할 때마다 갱신
+    public static float RepeatEarly { get; private set; }
+
     PlayerController controller;
     PlayerAttack attack;
     Health health;
@@ -72,6 +75,7 @@ public class RewardEffects : MonoBehaviour
         int bonusHp = Mathf.RoundToInt(T(TraitId.ToughBody) + (Has(RelicId.IronSpring) ? R(RelicId.IronSpring).value : 0f) + G(GrowthStat.MaxHp));
         health.SetMaxHp(controller.BaseMaxHp + bonusHp);
         if (rewind) rewind.CooldownMultiplier = 1f - T(TraitId.TimeSaving);
+        CombatLabTrace.Record($"상시 효과: 특성 공격 {T(TraitId.SharpSlash):P0}, 유물 공격 {(Has(RelicId.BrokenNeedle) ? R(RelicId.BrokenNeedle).value : 0f):P0}, 최대 HP {health.MaxHp}, 역행 쿨타임 감소 {T(TraitId.TimeSaving):P0}");
 
         // 태양핵 수치는 SolarCoreSettings가 가지므로 보유 여부만 전달
         sunCore.SolarWind = HasTrait(TraitId.SolarWind);
@@ -99,6 +103,9 @@ public class RewardEffects : MonoBehaviour
 
     void OnRewound(RewindSystem.RewindInfo info)
     {
+        CombatLabTrace.Record($"역행: 취소된 받은 피해 {info.taken} · 준 피해 {info.dealt} · 복제 후보 공격 {info.hits.Count}");
+        if (HasTrait(TraitId.LostMoment)) CombatLabTrace.Record(info.taken >= 1 ? "잃어버린 찰나: 보호막 적용" : "잃어버린 찰나: 취소된 받은 피해 없음");
+        if (HasTrait(TraitId.ReclaimedStrike)) CombatLabTrace.Record(info.dealt > 0 ? "되찾은 일격: 다음 공격 예약" : "되찾은 일격: 취소된 준 피해 없음");
         if (info.taken >= 1 && T(TraitId.LostMoment) > 0f)
             health.AddShield(Health.Round(info.taken * T(TraitId.LostMoment)));
 
@@ -106,6 +113,8 @@ public class RewardEffects : MonoBehaviour
         if (info.dealt > 0 && T(TraitId.ReclaimedStrike) > 0f)
             attack.GrantNextBonus(Health.Round(info.dealt * T(TraitId.ReclaimedStrike)), float.MaxValue);
 
+        RepeatEarly = T(TraitId.RepeatingFate);
+        if (HasTrait(TraitId.RepeatingFate)) CombatLabTrace.Record(info.bossContinuing ? $"반복되는 운명: 예고 {RepeatEarly:0.00}초 앞당김" : "반복되는 운명: 이어지는 보스 패턴 없음");
         if (info.bossContinuing && T(TraitId.RepeatingFate) > 0f)
         {
             info.boss.RepeatDecisionId = info.boss.DecisionId;
@@ -116,7 +125,10 @@ public class RewardEffects : MonoBehaviour
             foreach (var (offset, center, size, angle, damage) in info.hits)
                 afterimages.Add((Time.time + offset, center, size, angle, Health.Round(damage * T(TraitId.PastAfterimage))));
 
+        if (HasTrait(TraitId.PastAfterimage)) CombatLabTrace.Record($"과거의 잔상: 재현 대기 {afterimages.Count}회");
         refundPending = T(TraitId.TimeRefund) > 0f;
+        if (refundPending) CombatLabTrace.Record("시간 환급: 다음 적중 대기");
+        if (Has(RelicId.HistoryShard)) CombatLabTrace.Record("역사의 파편: 다음 공격 보너스 대기");
 
         if (Has(RelicId.HistoryShard))
             attack.AddOneShotBonus(R(RelicId.HistoryShard).value, R(RelicId.HistoryShard).duration);
@@ -124,6 +136,9 @@ public class RewardEffects : MonoBehaviour
 
     void OnDodge()
     {
+        CombatLabTrace.Record("회피 성공");
+        if (Has(RelicId.CrackedPocketWatch)) CombatLabTrace.Record("균열의 회중시계: 다음 공격 보너스 대기");
+        if (Has(RelicId.MoonShard)) CombatLabTrace.Record("달빛의 파편: 피해 감소 적용");
         if (Has(RelicId.CrackedPocketWatch))
             attack.AddOneShotBonus(R(RelicId.CrackedPocketWatch).value, R(RelicId.CrackedPocketWatch).duration);
         if (Has(RelicId.MoonShard))
@@ -135,6 +150,7 @@ public class RewardEffects : MonoBehaviour
         if (!refundPending || !rewind) return;
         refundPending = false;
         rewind.ReduceCooldown(T(TraitId.TimeRefund));
+        CombatLabTrace.Record($"시간 환급: 쿨타임 {T(TraitId.TimeRefund):0.00}초 감소");
     }
 
     void Update()
@@ -147,8 +163,9 @@ public class RewardEffects : MonoBehaviour
             afterimages.RemoveAt(i);
             foreach (var hit in Physics2D.OverlapBoxAll(center, size, angle))
                 if (hit.gameObject != gameObject && hit.TryGetComponent(out Health target) && !target.IsDead)
-                    target.TakeHit(damage, center);
+                    target.TakeHit(controller.ApplyOutgoingTerrainModifier(damage), center);
             ShowAfterimage(center, size, angle);
+            CombatLabTrace.Record($"과거의 잔상: 공격 재현 · 지형 보정 전 피해 {damage}");
         }
     }
 

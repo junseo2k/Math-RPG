@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "return-portal-swirl 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 1.png",
+   "frame": {
+    "x": 55,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 2.png",
+   "frame": {
+    "x": 110,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 3.png",
+   "frame": {
+    "x": 165,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 4.png",
+   "frame": {
+    "x": 0,
+    "y": 76,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 5.png",
+   "frame": {
+    "x": 55,
+    "y": 76,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 6.png",
+   "frame": {
+    "x": 110,
+    "y": 76,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 7.png",
+   "frame": {
+    "x": 165,
+    "y": 76,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 8.png",
+   "frame": {
+    "x": 0,
+    "y": 152,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 9.png",
+   "frame": {
+    "x": 55,
+    "y": 152,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 10.png",
+   "frame": {
+    "x": 110,
+    "y": 152,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  },
+  {
+   "filename": "return-portal-swirl 11.png",
+   "frame": {
+    "x": 165,
+    "y": 152,
+    "w": 55,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 55,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 55,
+    "h": 76
+   },
+   "pivot": {
+    "x": 0.4909090909090909,
+    "y": 0.8289473684210527
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "return-portal-swirl.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 220,
+   "h": 228
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "feet",
+   "x": 27,
+   "y": 63
+  },
+  "frameTags": [
+   {
+    "name": "return-portal-swirl",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -42,3 +42,6 @@ TestResults-EditMode*
 
 # 효과음 후보 원본 (약 45MB, 게임용은 Assets/Resources/Audio, 기록은 ArtSource/Sound/README.md)
 /ArtSource/Sound/candidates/
+
+# pixelfx 고정 버전 사본 (Tools/pixelfx/export.mjs가 받음)
+/Tools/pixelfx/vendor/
