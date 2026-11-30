@@ -20,7 +20,7 @@ public class SoundPlayer : MonoBehaviour
     [SerializeField] float pitchJitter = 0.05f;
     [SerializeField, Range(0f, 1f)] float duckVolume = 0.4f;
 
-    static readonly string[] BossBgm = { "bgm_boss_accumulation", "bgm_boss_deferral", "bgm_boss_reversal" };
+    [SerializeField] AudioClip explorationBgm;
 
     // 위험 예고(우선순위 1): 울리는 동안 아래 낮은 우선순위 소리를 줄인다(사양 3-2)
     static readonly string[] Warnings =
@@ -43,6 +43,28 @@ public class SoundPlayer : MonoBehaviour
         instance = this;
         bgmA = NewBgmSource();
         bgmB = NewBgmSource();
+    }
+
+    void OnEnable() => RewindSystem.FreezeStarted += PlayRewind;
+
+    void OnDisable()
+    {
+        RewindSystem.FreezeStarted -= PlayRewind;
+        if (flow) flow.BossEntered -= SilenceBackground;
+        flow = null;
+    }
+
+    static void PlayRewind() => Play("sfx_rewind");
+
+    void SilenceBackground()
+    {
+        if (fading != null) StopCoroutine(fading);
+        fading = null;
+        currentBgm = null;
+        bgmA.Stop();
+        bgmB.Stop();
+        bgmA.volume = bgmB.volume = 0f;
+        if (ambience) ambience.volume = 0f;
     }
 
     AudioSource NewBgmSource()
@@ -77,7 +99,7 @@ public class SoundPlayer : MonoBehaviour
         // 반복음 피로를 줄이려고 음높이를 조금씩 바꿈
         src.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
         src.Play();
-        yield return new WaitForSeconds(clip.length / src.pitch);
+        yield return new WaitForSecondsRealtime(clip.length / src.pitch);
         Destroy(src);
         playing[name]--;
     }
@@ -91,13 +113,17 @@ public class SoundPlayer : MonoBehaviour
 
     void Update()
     {
-        if (!flow) flow = FindAnyObjectByType<GameFlow>();
-        if (!flow) return;
+        if (!flow)
+        {
+            flow = FindAnyObjectByType<GameFlow>();
+            if (!flow) return;
+            flow.BossEntered += SilenceBackground;
+        }
 
         string want = flow.State switch
         {
             GameState.AbilitySelect => "bgm_start",
-            GameState.Playing => flow.IsBossStage ? BossTrack(flow.BossIndex) : "bgm_ch1",
+            GameState.Playing when !flow.IsBossStage => "bgm_ch1",
             GameState.Cleared => "bgm_clear",
             _ => null, // 사망: 페이드 아웃 후 재탄생 시 bgm_start
         };
@@ -125,13 +151,6 @@ public class SoundPlayer : MonoBehaviour
         ambience.volume = Mathf.MoveTowards(ambience.volume, target, Time.deltaTime / Mathf.Max(crossfade, 0.01f));
     }
 
-    // 보스별 곡이 없으면 축적 보스 곡으로 대체
-    static string BossTrack(int index)
-    {
-        string name = BossBgm[Mathf.Clamp(index, 0, BossBgm.Length - 1)];
-        return AssetLibrary.LoadClip(name) ? name : BossBgm[0];
-    }
-
     void SwitchBgm(string name)
     {
         currentBgm = name;
@@ -139,12 +158,14 @@ public class SoundPlayer : MonoBehaviour
         var to = aIsCurrent ? bgmB : bgmA;
         aIsCurrent = !aIsCurrent;
 
-        var clip = name != null ? AssetLibrary.LoadClip(name) : null;
+        if (fading != null) StopCoroutine(fading);
+        to.Stop();
+        to.volume = 0f;
+        var clip = name == "bgm_ch1" ? explorationBgm : name != null ? AssetLibrary.LoadClip(name) : null;
         to.clip = clip;
         to.loop = name != "bgm_clear";
         if (clip) to.Play();
 
-        if (fading != null) StopCoroutine(fading);
         fading = StartCoroutine(Crossfade(from, clip ? to : null));
     }
 
@@ -152,7 +173,7 @@ public class SoundPlayer : MonoBehaviour
     {
         float target = masterVolume * bgmVolume;
         float startFrom = from.volume;
-        for (float t = 0f; t < crossfade; t += Time.deltaTime)
+        for (float t = 0f; t < crossfade; t += Time.unscaledDeltaTime)
         {
             float k = t / crossfade;
             from.volume = Mathf.Lerp(startFrom, 0f, k);

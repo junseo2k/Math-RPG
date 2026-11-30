@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum GameState { AbilitySelect, Playing, Dead, Cleared, RewardSelect, Shop, Growth, PowerSelect }
+public enum GameState { AbilitySelect, Playing, Dead, Cleared, RewardSelect, Shop, Growth, PowerSelect, BossVictory }
 public enum StartingPower { Rewind, Stop, Accelerate }
 
 // 한 판 흐름: 스테이지 → 클리어 보상 선택 → 다음 스테이지 / 보스 → 보상 → 결과 → 영구 성장 → 다음 순환
@@ -48,6 +48,8 @@ public class GameFlow : MonoBehaviour
     public event Action<int> StageChanged;
     public event Action<StartAbilityDef> AbilitySelected;
     public event Action RunReset;
+    public event Action BossEntered;
+    public event Action BossDefeated;
 
     void Awake()
     {
@@ -84,6 +86,7 @@ public class GameFlow : MonoBehaviour
     {
         EnterStage(stage);
         SetState(GameState.Playing);
+        if (IsBossStage) BossEntered?.Invoke();
     }
 
     public void ChooseStartingPower(StartingPower power)
@@ -136,10 +139,17 @@ public class GameFlow : MonoBehaviour
                 Run.rewardMessage += $"  유물 [{relic.displayName}] 획득";
             }
             else Run.pendingSelections++;
-            OfferTraits(true);
+            SetState(GameState.BossVictory);
+            if (BossDefeated == null) CompleteBossVictory();
+            else BossDefeated.Invoke();
             return;
         }
         OfferTraits(false);
+    }
+
+    public void CompleteBossVictory()
+    {
+        if (State == GameState.BossVictory) OfferTraits(true);
     }
 
     // 보스 보상 첫 선택은 역행 전용, 그 외는 통합 풀

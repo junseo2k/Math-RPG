@@ -39,6 +39,9 @@ public class HUD : MonoBehaviour
     [SerializeField] TextMeshProUGUI bossName;
     [SerializeField] RectTransform bossFill;
 
+    public float ClockTurnDuration => Mathf.Max(0f, clockTurn);
+    public bool HideForBossIntro { get; set; }
+
     GameFlow flow;
     RoomManager rooms;
     PlayerController player;
@@ -167,8 +170,9 @@ public class HUD : MonoBehaviour
 
     void Update()
     {
-        bool show = flow && (flow.State == GameState.Playing || flow.State == GameState.Dead);
-        content.gameObject.SetActive(show);
+        bool victory = flow && flow.State == GameState.BossVictory;
+        bool show = flow && (flow.State == GameState.Playing || flow.State == GameState.Dead || victory);
+        content.gameObject.SetActive(show && !HideForBossIntro);
         if (!show) return;
         if (!player) player = FindAnyObjectByType<PlayerController>();
 
@@ -203,11 +207,13 @@ public class HUD : MonoBehaviour
         {
             float target = -(flow.DialHour % 12f) * 30f;
             bool advanced = shownMinutes >= 0 && minutes > shownMinutes;
-            handFrom = advanced ? clockHand.localEulerAngles.z : target;
+            handFrom = flow.State == GameState.BossVictory
+                ? target + 0.5f
+                : advanced ? clockHand.localEulerAngles.z : target;
             handTo = target;
             turnStart = Time.time;
-            if (advanced) SoundPlayer.Play("sfx_clock_advance");
-            if (advanced && elapsed > shownElapsed)
+            if (advanced && flow.State != GameState.BossVictory) SoundPlayer.Play("sfx_clock_advance");
+            if (advanced && elapsed > shownElapsed && flow.State != GameState.BossVictory)
             {
                 plusStart = Time.time;
                 plusHour.text = flow.TimeText;
@@ -219,7 +225,7 @@ public class HUD : MonoBehaviour
         clockHand.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(handFrom, handTo, k));
 
         float since = Time.time - plusStart;
-        bool showPlus = since < clockTurn;
+        bool showPlus = flow.State != GameState.BossVictory && since < clockTurn;
         plusHour.gameObject.SetActive(showPlus);
         if (showPlus) plusHour.alpha = 1f - since / clockTurn;
     }

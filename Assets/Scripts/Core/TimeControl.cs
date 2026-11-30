@@ -6,18 +6,35 @@ public static class TimeControl
 {
     static readonly HashSet<object> holders = new();
 
+    static readonly Dictionary<object, float> slowRequests = new();
+
     public static bool IsStopped => holders.Count > 0;
 
     public static void Stop(object holder)
     {
         holders.Add(holder);
-        Time.timeScale = 0f;
+        RefreshScale();
     }
 
     public static void Release(object holder)
     {
         holders.Remove(holder);
-        if (holders.Count == 0) Time.timeScale = 1f;
+        slowRequests.Remove(holder);
+        RefreshScale();
+    }
+
+    public static void Slow(object holder, float scale)
+    {
+        slowRequests[holder] = Mathf.Clamp(scale, 0.01f, 1f);
+        RefreshScale();
+    }
+
+    static void RefreshScale()
+    {
+        float scale = 1f;
+        foreach (float request in slowRequests.Values)
+            scale = Mathf.Min(scale, request);
+        Time.timeScale = IsStopped ? 0f : scale;
     }
 
     // 씬을 떠날 때 정리되지 않은 요청이 남아도 다음 씬은 정상 속도로 시작
@@ -25,6 +42,7 @@ public static class TimeControl
     static void ResetOnSceneLoad() => UnityEngine.SceneManagement.SceneManager.sceneLoaded += (_, _) =>
     {
         holders.Clear();
-        Time.timeScale = 1f;
+        slowRequests.Clear();
+        RefreshScale();
     };
 }

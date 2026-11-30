@@ -1,0 +1,30 @@
+# 시간 연출 1차 Unity 에디터 인계서
+
+Claude Code는 `VerticalSlice` 씬에 아래 컴포넌트와 Inspector 값을 저장하고 플레이 결과를 남긴다. 런타임 구현과 EditMode 검증은 완료됐다. 씬 연결 및 화면·소리 확인은 대기 중이다.
+
+## 씬 연결
+
+| 씬 또는 프리팹 | 오브젝트 경로 | 컴포넌트 | 필드·값·참조 | 확인할 동작 |
+|---|---|---|---|---|
+| `VerticalSlice` | `GameFlow` | `TimePresentation` | 1개 부착. 등장 `introDuration = 0.65초`, `introZoom = 1.35배`, `bossDesaturation = 70`. 처치 `colorReturnDuration = 0.25초`, `victorySlowScale = 0.35배`, `victorySlowDuration = 0.5초`, `victoryZoom = 1.2배`. 역행 `rewindDesaturation = 100`, `rewindLineOpacity = 0.22`, `rewindLineSpeed = 900`. | 보스 중심 확대, HUD 숨김과 복구, 저채도와 색 복귀, 역행 가로줄 |
+| `VerticalSlice` | `SoundPlayer` (씬 루트) | `SoundPlayer` | 저장된 인스턴스가 없으면 루트에 1개 배치. `explorationBgm = None`으로 저장하고 승인된 째깍 BGM이 준비되면 연결. `masterVolume = 1`, `bgmVolume = 0.6`, `sfxVolume = 0.8`, `ambienceVolume = 0.35`, `crossfade = 1초`. | 빈 슬롯에서 정상 진행. 클립 연결 후 일반 방에서 반복 재생, 보스 방 진입 즉시 배경음 정지, 다음 일반 방에서 페이드 인 |
+| `VerticalSlice` | `GameUI/HUD` | `HUD` | 기존 컴포넌트의 `clockTurn` 기본값 1초 확인. 기존 UI 참조 사용. | 등장 연출 동안 HUD 숨김, 처치 시 바늘이 정각으로 이동 |
+
+`TimePresentation`은 `GameFlow`에 부착된 인스턴스가 없을 때 런타임에 자동 부착된다. `SoundPlayer`도 씬에 저장된 인스턴스가 없으면 자동 생성된다. 카메라 색 보정 볼륨과 오디오 소스는 런타임에서 생성되므로 수동 참조 연결은 필요 없다.
+
+## 플레이 확인
+
+1. **일반 방과 보스 등장** — 일반 BGM 슬롯이 빈 상태로 입장한다. 보스 방의 내부 시각이 `X:59`에 고정되고, 입장 순간 동굴 앰비언스가 끊기는지 확인한다. 확대 중 전투 HUD가 숨고 확대 종료 후 복구돼야 한다. 별도의 등장 타이틀 없이 보스가 확대되며 전투 효과음은 재생된다.
+2. **보스 처치** — 종소리 없이 바늘이 다음 정각으로 움직이고, 색이 돌아온 뒤 슬로와 확대가 나오며, 마지막에 보상 화면이 열려야 한다. 클립 연결 후 일반 BGM은 다음 일반 방에 들어갈 때 페이드 인해야 한다.
+3. **역행과 정지 겹침** — 일반 방과 보스 방에서 우클릭 역행 성공 시 저채도·가로줄·기존 역행음이 나오는지 확인한다. 사용 불가 상태에서는 성공 연출 없이 기존 거절 동작이 나와야 한다. 보스 방에서는 역행 종료 후 보스전 저채도로 복귀해야 한다. 처치 슬로 중 일시정지했다 풀면 남은 슬로가 이어져야 한다.
+4. **확대 복구** — 보스가 방 가장자리에 있을 때 화면 밖 노출, 픽셀 떨림, 확대 종료 시 구도 튐을 확인한다. 연출 도중 런을 초기화하거나 씬을 떠난 뒤 확대·HUD 숨김·색 보정·슬로가 남지 않아야 한다.
+
+플레이 확인 후 수정한 씬과 Inspector 값, 확인 결과, 재현 조건이 있는 문제를 인계서에 남긴다. 일반 BGM 클립이 준비되기 전에는 연결 후 반복 재생과 페이드 인의 청음을 대기 항목으로 기록한다.
+
+## 코드 검증 결과
+
+`verify.ps1` 종료 코드 **0**, EditMode **34/34 통과**. 정지 해제 순서와 처치 중복 호출 방어를 테스트했다. 빈 참조 보고서에 나온 `HUD.hpDeferredFill`은 런타임에 생성되는 기존 선택 필드다.
+
+- 프로젝트 루트의 `TestResults-EditMode.xml`
+- 프로젝트 루트의 `TestResults-EditMode.log`
+- 프로젝트 루트의 `TestResults-EditMode-EmptyRefs.txt`

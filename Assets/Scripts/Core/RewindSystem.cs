@@ -49,6 +49,8 @@ public class RewindSystem : MonoBehaviour
     }
 
     public event System.Action<RewindInfo> Rewound;
+    public static event System.Action FreezeStarted;
+    public static event System.Action FreezeEnded;
 
     struct Frame
     {
@@ -64,6 +66,7 @@ public class RewindSystem : MonoBehaviour
     PlayerController player;
     float readyAt;
     float freezeEnd;
+    bool ownsFreeze;
     string lastResult = "-";
     SpriteRenderer ghost;
 
@@ -80,11 +83,14 @@ public class RewindSystem : MonoBehaviour
 
     void OnEnable() => rewindKey.Enable();
 
-    void OnDisable() => rewindKey.Disable();
+    void OnDisable()
+    {
+        rewindKey.Disable();
+        if (ownsFreeze) EndFreeze();
+    }
 
     void OnDestroy()
     {
-        if (IsFrozen) EndFreeze();
         Health.AnyDamaged -= OnAnyDamaged;
         PlayerAttack.HitLanded -= OnHitLanded;
         if (!flow) return;
@@ -95,12 +101,14 @@ public class RewindSystem : MonoBehaviour
     // 스테이지를 넘어서는 역행은 없음
     void OnStageChanged(int _)
     {
+        if (ownsFreeze) EndFreeze();
         ClearRecords();
         RewindSpawned.ClearAll();
     }
 
     void OnRunReset()
     {
+        if (ownsFreeze) EndFreeze();
         ClearRecords();
         RewindSpawned.ClearAll();
         readyAt = 0f;
@@ -200,7 +208,6 @@ public class RewindSystem : MonoBehaviour
         int lastHitAgo = LastPlayerDamageAgo(out float ago) ? Mathf.RoundToInt(ago * 100f) : -1;
         lastResult = $"HP {hpBefore}→{Player.Health.Hp}  복원 지점 {Time.time - frames[index].time:0.00}초 전" +
                      $"  마지막 피격 {(lastHitAgo < 0 ? "기록 없음" : $"{lastHitAgo / 100f:0.00}초 전")}  {Describe(boss, decisionBefore)}";
-        SoundPlayer.Play("sfx_rewind");
         StartFreeze();
         Rewound?.Invoke(CollectCancelled(frames[index].time, boss));
     }
@@ -263,15 +270,19 @@ public class RewindSystem : MonoBehaviour
 
     void StartFreeze()
     {
+        ownsFreeze = true;
         IsFrozen = true;
         freezeEnd = Time.unscaledTime + freezeTime;
         TimeControl.Stop(this);
+        FreezeStarted?.Invoke();
     }
 
     void EndFreeze()
     {
+        ownsFreeze = false;
         IsFrozen = false;
         TimeControl.Release(this);
+        FreezeEnded?.Invoke();
     }
 
     // 디버그: 지금 역행하면 플레이어가 돌아갈 위치

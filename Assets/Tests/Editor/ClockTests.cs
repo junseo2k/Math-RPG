@@ -31,4 +31,53 @@ public class ClockTests
         }
         finally { Object.DestroyImmediate(go); }
     }
+
+    [Test]
+    public void SlowResumesOnlyAfterAllStopsAreReleased()
+    {
+        var victory = new object();
+        var pause = new object();
+        var rewind = new object();
+        try
+        {
+            TimeControl.Slow(victory, 0.35f);
+            Assert.AreEqual(0.35f, Time.timeScale);
+            TimeControl.Stop(pause);
+            TimeControl.Stop(rewind);
+            TimeControl.Release(rewind);
+            Assert.AreEqual(0f, Time.timeScale);
+            TimeControl.Release(pause);
+            Assert.AreEqual(0.35f, Time.timeScale);
+
+            TimeControl.Stop(pause);
+            TimeControl.Release(victory);
+            Assert.AreEqual(0f, Time.timeScale);
+            TimeControl.Release(pause);
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+        finally
+        {
+            TimeControl.Release(victory);
+            TimeControl.Release(pause);
+            TimeControl.Release(rewind);
+        }
+    }
+
+    [Test]
+    public void ClearStageIgnoresCallsWhileBossVictoryIsPending()
+    {
+        var go = new GameObject("BossVictoryFlow");
+        try
+        {
+            var flow = go.AddComponent<GameFlow>();
+            var state = typeof(GameFlow).GetProperty(nameof(GameFlow.State));
+            state.GetSetMethod(true).Invoke(flow, new object[] { GameState.BossVictory });
+            flow.Run.elapsedHours = 1;
+            flow.ClearStage();
+            Assert.AreEqual(GameState.BossVictory, flow.State);
+            Assert.AreEqual(1, flow.Run.elapsedHours);
+            Assert.AreEqual(0, flow.Run.gold);
+        }
+        finally { Object.DestroyImmediate(go); }
+    }
 }
